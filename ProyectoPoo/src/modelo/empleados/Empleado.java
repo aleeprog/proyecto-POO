@@ -1,4 +1,3 @@
-
 package modelo.empleados;
 
 public abstract class Empleado {
