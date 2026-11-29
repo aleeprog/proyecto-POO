@@ -1,6 +1,6 @@
-
 package gestion.proyectos;
 
+import java.time.LocalDate;
 import modelo.proyectos.Proyecto;
 import modelo.unidades.UnidadInmobiliaria;
 import modelo.unidades.Flat;
@@ -9,10 +9,8 @@ import modelo.unidades.Penthouse;
 
 public class GestionProyectos {
 
-    // Arreglos de objetos
     private Proyecto[] proyectos;
     private UnidadInmobiliaria[] unidades;
-
     private int cantidadProyectos;
     private int cantidadUnidades;
 
@@ -20,18 +18,15 @@ public class GestionProyectos {
 
     private static final int CAPACIDAD_MAXIMA = 100;
 
-    // Constructor
     public GestionProyectos() {
-
         proyectos = new Proyecto[CAPACIDAD_MAXIMA];
         unidades = new UnidadInmobiliaria[CAPACIDAD_MAXIMA];
-
         cantidadProyectos = 0;
         cantidadUnidades = 0;
         integridadAsignacionIngenieros = null;
     }
 
-    // Vincular el control de asignaciones de ingenieros
+    // Vincula el gestor de empleados para proteger las asignaciones de ingenieros.
     public void vincularIntegridadAsignacionIngenieros(
             IntegridadAsignacionIngenieros integridad) {
 
@@ -41,7 +36,6 @@ public class GestionProyectos {
 
         if (integridadAsignacionIngenieros != null
                 && integridadAsignacionIngenieros != integridad) {
-
             throw new IllegalArgumentException(
                     "La gestion de proyectos ya esta vinculada a otra gestion de empleados.");
         }
@@ -49,7 +43,7 @@ public class GestionProyectos {
         integridadAsignacionIngenieros = integridad;
     }
 
-    // Registrar proyecto
+    // Registra una copia del proyecto para no conservar la referencia recibida.
     public String registrarProyecto(Proyecto proyecto) {
 
         if (proyecto == null) {
@@ -64,34 +58,34 @@ public class GestionProyectos {
             return "Se alcanzo el limite de proyectos.";
         }
 
-        if (existeCodigoProyecto(proyecto.getCodigo())) {
+        if (buscarProyectoInterno(proyecto.getCodigo()) != null) {
             return "Ya existe un proyecto con ese codigo.";
         }
 
-        proyecto.setCodigo(proyecto.getCodigo().trim());
-        proyecto.setNombreCondominio(
-                proyecto.getNombreCondominio().trim());
-        proyecto.setDireccion(proyecto.getDireccion().trim());
-        proyecto.setDistrito(proyecto.getDistrito().trim());
+        Proyecto copia = copiarProyecto(proyecto);
+        normalizarProyecto(copia);
 
-        proyectos[cantidadProyectos] = proyecto;
+        proyectos[cantidadProyectos] = copia;
         cantidadProyectos++;
 
         return "Proyecto registrado correctamente.";
     }
 
-    // Buscar proyecto por codigo
+    // Devuelve una copia independiente del proyecto.
     public Proyecto buscarProyecto(String codigo) {
+        return copiarProyecto(buscarProyectoInterno(codigo));
+    }
+
+    // Busca el objeto interno. Solo se utiliza dentro de esta clase.
+    private Proyecto buscarProyectoInterno(String codigo) {
 
         if (!textoValido(codigo)) {
             return null;
         }
 
         for (int i = 0; i < cantidadProyectos; i++) {
-
             if (proyectos[i].getCodigo().trim()
                     .equalsIgnoreCase(codigo.trim())) {
-
                 return proyectos[i];
             }
         }
@@ -99,7 +93,7 @@ public class GestionProyectos {
         return null;
     }
 
-    // Modificar proyecto
+    // Modifica directamente el registro interno después de validar todos los datos.
     public String modificarProyecto(
             String codigoActual,
             String nuevoCodigo,
@@ -108,9 +102,9 @@ public class GestionProyectos {
             String nuevoDistrito,
             int nuevaCantidadTorres,
             int nuevaCantidadPisos,
-            java.time.LocalDate nuevaFechaEntrega) {
+            LocalDate nuevaFechaEntrega) {
 
-        Proyecto proyecto = buscarProyecto(codigoActual);
+        Proyecto proyecto = buscarProyectoInterno(codigoActual);
 
         if (proyecto == null) {
             return "No se encontro el proyecto.";
@@ -123,28 +117,24 @@ public class GestionProyectos {
                 || nuevaCantidadTorres <= 0
                 || nuevaCantidadPisos <= 0
                 || nuevaFechaEntrega == null) {
-
             return "Todos los datos del proyecto deben ser validos.";
         }
 
-        if (!proyecto.getCodigo().equalsIgnoreCase(
-                nuevoCodigo.trim())
-                && existeCodigoProyecto(nuevoCodigo)) {
-
+        if (!proyecto.getCodigo().equalsIgnoreCase(nuevoCodigo.trim())
+                && buscarProyectoInterno(nuevoCodigo) != null) {
             return "El nuevo codigo ya esta registrado.";
         }
 
         if (!unidadesDentroDeLimites(
                 proyecto, nuevaCantidadTorres, nuevaCantidadPisos)) {
-
             return "No se puede reducir la cantidad de torres o pisos porque existen unidades fuera de los nuevos limites.";
         }
 
         String codigoAnterior = proyecto.getCodigo();
+        String codigoNormalizado = nuevoCodigo.trim();
 
-        proyecto.setCodigo(nuevoCodigo.trim());
-        proyecto.setNombreCondominio(
-                nuevoNombreCondominio.trim());
+        proyecto.setCodigo(codigoNormalizado);
+        proyecto.setNombreCondominio(nuevoNombreCondominio.trim());
         proyecto.setDireccion(nuevaDireccion.trim());
         proyecto.setDistrito(nuevoDistrito.trim());
         proyecto.setCantidadTorres(nuevaCantidadTorres);
@@ -152,21 +142,18 @@ public class GestionProyectos {
         proyecto.setFechaEstimadaEntrega(nuevaFechaEntrega);
 
         if (integridadAsignacionIngenieros != null
-                && !codigoAnterior.equals(nuevoCodigo.trim())) {
-
-            integridadAsignacionIngenieros
-                    .actualizarCodigoProyectoIngenieros(
-                            codigoAnterior,
-                            nuevoCodigo.trim());
+                && !codigoAnterior.equals(codigoNormalizado)) {
+            integridadAsignacionIngenieros.actualizarCodigoProyectoIngenieros(
+                    codigoAnterior, codigoNormalizado);
         }
 
         return "Proyecto modificado correctamente.";
     }
 
-    // Eliminar proyecto
+    // Impide eliminar proyectos que todavía tienen unidades o ingenieros asignados.
     public String eliminarProyecto(String codigo) {
 
-        Proyecto proyecto = buscarProyecto(codigo);
+        Proyecto proyecto = buscarProyectoInterno(codigo);
 
         if (proyecto == null) {
             return "No se encontro el proyecto.";
@@ -179,20 +166,10 @@ public class GestionProyectos {
         if (integridadAsignacionIngenieros != null
                 && integridadAsignacionIngenieros.tieneIngenierosAsignados(
                         proyecto.getCodigo())) {
-
             return "No se puede eliminar el proyecto porque tiene ingenieros residentes asignados.";
         }
 
-        int posicion = -1;
-
-        for (int i = 0; i < cantidadProyectos; i++) {
-
-            if (proyectos[i] == proyecto) {
-                posicion = i;
-                break;
-            }
-        }
-
+        int posicion = buscarPosicionProyecto(proyecto);
         if (posicion == -1) {
             return "No se encontro el proyecto.";
         }
@@ -207,24 +184,21 @@ public class GestionProyectos {
         return "Proyecto eliminado correctamente.";
     }
 
-    // Listar proyectos
+    // Devuelve una lista con copias independientes.
     public Proyecto[] listarProyectos() {
 
         Proyecto[] lista = new Proyecto[cantidadProyectos];
-
         for (int i = 0; i < cantidadProyectos; i++) {
-            lista[i] = proyectos[i];
+            lista[i] = copiarProyecto(proyectos[i]);
         }
-
         return lista;
     }
 
-    // Validar codigo de proyecto duplicado
     public boolean existeCodigoProyecto(String codigo) {
-        return buscarProyecto(codigo) != null;
+        return buscarProyectoInterno(codigo) != null;
     }
 
-    // Registrar unidad inmobiliaria
+    // Registra una copia de la unidad y la vincula al proyecto interno real.
     public String registrarUnidad(UnidadInmobiliaria unidad) {
 
         if (unidad == null) {
@@ -239,7 +213,7 @@ public class GestionProyectos {
             return "Se alcanzo el limite de unidades inmobiliarias.";
         }
 
-        Proyecto proyecto = buscarProyecto(
+        Proyecto proyecto = buscarProyectoInterno(
                 unidad.getProyecto().getCodigo());
 
         if (proyecto == null) {
@@ -248,50 +222,56 @@ public class GestionProyectos {
 
         if (unidad.getTorre() > proyecto.getCantidadTorres()
                 || unidad.getPiso() > proyecto.getCantidadPisos()) {
-
             return "La torre o el piso exceden los limites del proyecto.";
         }
 
-        if (existeCodigoUnidad(
-                proyecto.getCodigo(), unidad.getCodigo())) {
-
+        if (buscarUnidadInterna(proyecto.getCodigo(), unidad.getCodigo()) != null) {
             return "Ya existe una unidad con ese codigo en el proyecto.";
         }
 
-        unidad.setProyecto(proyecto);
-        unidad.setCodigo(unidad.getCodigo().trim());
-        unidad.setVista(unidad.getVista().trim());
-        unidad.setEstado(unidad.getEstado().trim());
+        UnidadInmobiliaria copia = copiarUnidad(unidad, proyecto);
+        copia.setCodigo(copia.getCodigo().trim());
+        copia.setVista(copia.getVista().trim());
+        copia.setEstado(copia.getEstado().trim());
 
-        unidades[cantidadUnidades] = unidad;
+        unidades[cantidadUnidades] = copia;
         cantidadUnidades++;
 
         return "Unidad inmobiliaria registrada correctamente.";
     }
 
-    // Buscar unidad por proyecto y codigo
+    // Devuelve una copia profunda de la unidad y de su proyecto asociado.
     public UnidadInmobiliaria buscarUnidad(
-            String codigoProyecto,
-            String codigoUnidad) {
+            String codigoProyecto, String codigoUnidad) {
 
-        if (!textoValido(codigoProyecto)
-                || !textoValido(codigoUnidad)) {
+        UnidadInmobiliaria unidad = buscarUnidadInterna(
+                codigoProyecto, codigoUnidad);
 
+        if (unidad == null) {
+            return null;
+        }
+
+        return copiarUnidad(unidad, copiarProyecto(unidad.getProyecto()));
+    }
+
+    // Busca la unidad interna. Solo se utiliza dentro de esta clase.
+    private UnidadInmobiliaria buscarUnidadInterna(
+            String codigoProyecto, String codigoUnidad) {
+
+        if (!textoValido(codigoProyecto) || !textoValido(codigoUnidad)) {
             return null;
         }
 
         for (int i = 0; i < cantidadUnidades; i++) {
-
             UnidadInmobiliaria unidad = unidades[i];
 
             if (unidad.getProyecto() != null
                     && unidad.getProyecto().getCodigo() != null
                     && unidad.getCodigo() != null
-                    && unidad.getProyecto().getCodigo()
-                            .equalsIgnoreCase(codigoProyecto.trim())
-                    && unidad.getCodigo().trim()
-                            .equalsIgnoreCase(codigoUnidad.trim())) {
-
+                    && unidad.getProyecto().getCodigo().equalsIgnoreCase(
+                            codigoProyecto.trim())
+                    && unidad.getCodigo().trim().equalsIgnoreCase(
+                            codigoUnidad.trim())) {
                 return unidad;
             }
         }
@@ -299,7 +279,7 @@ public class GestionProyectos {
         return null;
     }
 
-    // Modificar datos generales de una unidad
+    // Modifica la unidad interna después de validar los nuevos datos.
     public String modificarUnidad(
             String codigoProyecto,
             String codigoUnidadActual,
@@ -313,15 +293,14 @@ public class GestionProyectos {
             double nuevoPrecioBase,
             String nuevoEstado) {
 
-        UnidadInmobiliaria unidad = buscarUnidad(
+        UnidadInmobiliaria unidad = buscarUnidadInterna(
                 codigoProyecto, codigoUnidadActual);
 
         if (unidad == null) {
             return "No se encontro la unidad inmobiliaria.";
         }
 
-        Proyecto proyecto = buscarProyecto(codigoProyecto);
-
+        Proyecto proyecto = buscarProyectoInterno(codigoProyecto);
         if (proyecto == null) {
             return "No se encontro el proyecto.";
         }
@@ -340,15 +319,11 @@ public class GestionProyectos {
                 || !Double.isFinite(nuevoPrecioBase)
                 || nuevoPrecioBase <= 0
                 || !estadoValido(nuevoEstado)) {
-
             return "Los nuevos datos de la unidad no son validos.";
         }
 
-        if (!unidad.getCodigo().equalsIgnoreCase(
-                nuevoCodigo.trim())
-                && existeCodigoUnidad(
-                        codigoProyecto, nuevoCodigo)) {
-
+        if (!unidad.getCodigo().equalsIgnoreCase(nuevoCodigo.trim())
+                && buscarUnidadInterna(codigoProyecto, nuevoCodigo) != null) {
             return "El nuevo codigo ya existe en este proyecto.";
         }
 
@@ -365,91 +340,65 @@ public class GestionProyectos {
         return "Unidad inmobiliaria modificada correctamente.";
     }
 
-    // Modificar recargo de un Flat
     public String modificarRecargoFlat(
-            String codigoProyecto,
-            String codigoUnidad,
-            double nuevoRecargo) {
+            String codigoProyecto, String codigoUnidad, double nuevoRecargo) {
 
-        UnidadInmobiliaria unidad = buscarUnidad(
+        UnidadInmobiliaria unidad = buscarUnidadInterna(
                 codigoProyecto, codigoUnidad);
 
         if (unidad == null) {
             return "No se encontro la unidad inmobiliaria.";
         }
-
         if (!(unidad instanceof Flat)) {
             return "La unidad no es de tipo Flat.";
         }
-
-        if (!Double.isFinite(nuevoRecargo)
-                || nuevoRecargo < 0) {
-
+        if (!Double.isFinite(nuevoRecargo) || nuevoRecargo < 0) {
             return "El recargo debe ser un valor valido y no negativo.";
         }
 
-        Flat flat = (Flat) unidad;
-        flat.setRecargoPorPiso(nuevoRecargo);
-
+        ((Flat) unidad).setRecargoPorPiso(nuevoRecargo);
         return "Recargo del Flat modificado correctamente.";
     }
 
-    // Modificar recargos de un Penthouse
     public String modificarRecargosPenthouse(
             String codigoProyecto,
             String codigoUnidad,
             double nuevoRecargoVista,
             double nuevoRecargoAzotea) {
 
-        UnidadInmobiliaria unidad = buscarUnidad(
+        UnidadInmobiliaria unidad = buscarUnidadInterna(
                 codigoProyecto, codigoUnidad);
 
         if (unidad == null) {
             return "No se encontro la unidad inmobiliaria.";
         }
-
         if (!(unidad instanceof Penthouse)) {
             return "La unidad no es de tipo Penthouse.";
         }
-
         if (!Double.isFinite(nuevoRecargoVista)
                 || !Double.isFinite(nuevoRecargoAzotea)
                 || nuevoRecargoVista < 0
                 || nuevoRecargoAzotea < 0) {
-
             return "Los recargos deben ser valores validos y no negativos.";
         }
 
         Penthouse penthouse = (Penthouse) unidad;
-
         penthouse.setRecargoPorVista(nuevoRecargoVista);
         penthouse.setRecargoPorAzoteaPrivada(nuevoRecargoAzotea);
 
         return "Recargos del Penthouse modificados correctamente.";
     }
 
-    // Eliminar unidad inmobiliaria
-    public String eliminarUnidad(
-            String codigoProyecto,
-            String codigoUnidad) {
+    public String eliminarUnidad(String codigoProyecto, String codigoUnidad) {
 
-        UnidadInmobiliaria unidad = buscarUnidad(
+        UnidadInmobiliaria unidad = buscarUnidadInterna(
                 codigoProyecto, codigoUnidad);
 
         if (unidad == null) {
             return "No se encontro la unidad inmobiliaria.";
         }
 
-        int posicion = -1;
-
-        for (int i = 0; i < cantidadUnidades; i++) {
-
-            if (unidades[i] == unidad) {
-                posicion = i;
-                break;
-            }
-        }
-
+        int posicion = buscarPosicionUnidad(unidad);
         if (posicion == -1) {
             return "No se encontro la unidad inmobiliaria.";
         }
@@ -464,40 +413,27 @@ public class GestionProyectos {
         return "Unidad inmobiliaria eliminada correctamente.";
     }
 
-    // Listar unidades de un proyecto
-    public UnidadInmobiliaria[] listarUnidadesPorProyecto(
-            String codigoProyecto) {
+    // Devuelve copias profundas de las unidades asociadas al proyecto indicado.
+    public UnidadInmobiliaria[] listarUnidadesPorProyecto(String codigoProyecto) {
 
-        if (!existeCodigoProyecto(codigoProyecto)) {
+        if (buscarProyectoInterno(codigoProyecto) == null) {
             return new UnidadInmobiliaria[0];
         }
 
         int contador = 0;
-
         for (int i = 0; i < cantidadUnidades; i++) {
-
-            if (unidades[i].getProyecto() != null
-                    && unidades[i].getProyecto().getCodigo() != null
-                    && unidades[i].getProyecto().getCodigo()
-                            .equalsIgnoreCase(codigoProyecto.trim())) {
-
+            if (perteneceAlProyecto(unidades[i], codigoProyecto)) {
                 contador++;
             }
         }
 
-        UnidadInmobiliaria[] lista =
-                new UnidadInmobiliaria[contador];
-
+        UnidadInmobiliaria[] lista = new UnidadInmobiliaria[contador];
         int posicion = 0;
 
         for (int i = 0; i < cantidadUnidades; i++) {
-
-            if (unidades[i].getProyecto() != null
-                    && unidades[i].getProyecto().getCodigo() != null
-                    && unidades[i].getProyecto().getCodigo()
-                            .equalsIgnoreCase(codigoProyecto.trim())) {
-
-                lista[posicion] = unidades[i];
+            if (perteneceAlProyecto(unidades[i], codigoProyecto)) {
+                lista[posicion] = copiarUnidad(
+                        unidades[i], copiarProyecto(unidades[i].getProyecto()));
                 posicion++;
             }
         }
@@ -505,36 +441,26 @@ public class GestionProyectos {
         return lista;
     }
 
-    // Listar todas las unidades
+    // Devuelve copias profundas de todas las unidades.
     public UnidadInmobiliaria[] listarUnidades() {
 
         UnidadInmobiliaria[] lista =
                 new UnidadInmobiliaria[cantidadUnidades];
 
         for (int i = 0; i < cantidadUnidades; i++) {
-            lista[i] = unidades[i];
+            lista[i] = copiarUnidad(
+                    unidades[i], copiarProyecto(unidades[i].getProyecto()));
         }
 
         return lista;
     }
 
-    // Validar codigo unico de unidad dentro de un proyecto
     public boolean existeCodigoUnidad(
-            String codigoProyecto,
-            String codigoUnidad) {
-
-        if (!textoValido(codigoProyecto)
-                || !textoValido(codigoUnidad)) {
-
-            return false;
-        }
-
-        return buscarUnidad(codigoProyecto, codigoUnidad) != null;
+            String codigoProyecto, String codigoUnidad) {
+        return buscarUnidadInterna(codigoProyecto, codigoUnidad) != null;
     }
 
-    // Validar datos del proyecto
     private boolean datosProyectoValidos(Proyecto proyecto) {
-
         return textoValido(proyecto.getCodigo())
                 && textoValido(proyecto.getNombreCondominio())
                 && textoValido(proyecto.getDireccion())
@@ -544,19 +470,14 @@ public class GestionProyectos {
                 && proyecto.getFechaEstimadaEntrega() != null;
     }
 
-    // Validar datos de una unidad
-    private boolean datosUnidadValidos(
-            UnidadInmobiliaria unidad) {
+    private boolean datosUnidadValidos(UnidadInmobiliaria unidad) {
 
         boolean tipoValido = unidad instanceof Flat
                 || unidad instanceof Duplex
                 || unidad instanceof Penthouse;
 
-        if (!tipoValido) {
-            return false;
-        }
-
-        if (!textoValido(unidad.getCodigo())
+        if (!tipoValido
+                || !textoValido(unidad.getCodigo())
                 || unidad.getProyecto() == null
                 || !textoValido(unidad.getProyecto().getCodigo())
                 || unidad.getTorre() <= 0
@@ -567,36 +488,27 @@ public class GestionProyectos {
                 || unidad.getAreaLibre() < 0
                 || unidad.getNumeroDormitorios() < 0
                 || !vistaValida(unidad.getVista())
-                || !Double.isFinite(
-                        unidad.getPrecioBasePorMetroCuadrado())
+                || !Double.isFinite(unidad.getPrecioBasePorMetroCuadrado())
                 || unidad.getPrecioBasePorMetroCuadrado() <= 0
                 || !estadoValido(unidad.getEstado())
                 || !textoValido(unidad.getTipo())) {
-
             return false;
         }
 
         if (unidad instanceof Flat) {
-
             Flat flat = (Flat) unidad;
-
             if (!Double.isFinite(flat.getRecargoPorPiso())
                     || flat.getRecargoPorPiso() < 0) {
-
                 return false;
             }
         }
 
         if (unidad instanceof Penthouse) {
-
             Penthouse penthouse = (Penthouse) unidad;
-
             if (!Double.isFinite(penthouse.getRecargoPorVista())
-                    || !Double.isFinite(
-                            penthouse.getRecargoPorAzoteaPrivada())
+                    || !Double.isFinite(penthouse.getRecargoPorAzoteaPrivada())
                     || penthouse.getRecargoPorVista() < 0
                     || penthouse.getRecargoPorAzoteaPrivada() < 0) {
-
                 return false;
             }
         }
@@ -604,82 +516,143 @@ public class GestionProyectos {
         return true;
     }
 
-    // Validar vista
     private boolean vistaValida(String vista) {
-
         return textoValido(vista)
-                && (vista.equalsIgnoreCase(
-                        UnidadInmobiliaria.VISTA_EXTERIOR)
-                || vista.equalsIgnoreCase(
-                        UnidadInmobiliaria.VISTA_INTERIOR));
+                && (vista.equalsIgnoreCase(UnidadInmobiliaria.VISTA_EXTERIOR)
+                || vista.equalsIgnoreCase(UnidadInmobiliaria.VISTA_INTERIOR));
     }
 
-    // Validar estado
     private boolean estadoValido(String estado) {
-
         return textoValido(estado)
-                && (estado.equalsIgnoreCase(
-                        UnidadInmobiliaria.DISPONIBLE)
-                || estado.equalsIgnoreCase(
-                        UnidadInmobiliaria.SEPARADA)
-                || estado.equalsIgnoreCase(
-                        UnidadInmobiliaria.VENDIDA)
-                || estado.equalsIgnoreCase(
-                        UnidadInmobiliaria.ENTREGADA));
+                && (estado.equalsIgnoreCase(UnidadInmobiliaria.DISPONIBLE)
+                || estado.equalsIgnoreCase(UnidadInmobiliaria.SEPARADA)
+                || estado.equalsIgnoreCase(UnidadInmobiliaria.VENDIDA)
+                || estado.equalsIgnoreCase(UnidadInmobiliaria.ENTREGADA));
     }
 
-    // Verificar que las unidades respeten los nuevos limites del proyecto
     private boolean unidadesDentroDeLimites(
-            Proyecto proyecto,
-            int nuevaCantidadTorres,
-            int nuevaCantidadPisos) {
+            Proyecto proyecto, int nuevaCantidadTorres, int nuevaCantidadPisos) {
 
         for (int i = 0; i < cantidadUnidades; i++) {
-
             UnidadInmobiliaria unidad = unidades[i];
-
-            if (unidad.getProyecto() == proyecto) {
-
-                if (unidad.getTorre() > nuevaCantidadTorres
-                        || unidad.getPiso() > nuevaCantidadPisos) {
-
-                    return false;
-                }
+            if (unidad.getProyecto() == proyecto
+                    && (unidad.getTorre() > nuevaCantidadTorres
+                    || unidad.getPiso() > nuevaCantidadPisos)) {
+                return false;
             }
         }
-
         return true;
     }
 
-    // Verificar si un proyecto tiene unidades
     private boolean tieneUnidades(String codigoProyecto) {
-
         for (int i = 0; i < cantidadUnidades; i++) {
-
-            if (unidades[i].getProyecto() != null
-                    && unidades[i].getProyecto().getCodigo() != null
-                    && unidades[i].getProyecto().getCodigo()
-                            .equalsIgnoreCase(codigoProyecto)) {
-
+            if (perteneceAlProyecto(unidades[i], codigoProyecto)) {
                 return true;
             }
         }
-
         return false;
     }
 
-    // Validar texto vacio
-    private boolean textoValido(String texto) {
+    private boolean perteneceAlProyecto(
+            UnidadInmobiliaria unidad, String codigoProyecto) {
+        return unidad != null
+                && unidad.getProyecto() != null
+                && textoValido(unidad.getProyecto().getCodigo())
+                && textoValido(codigoProyecto)
+                && unidad.getProyecto().getCodigo().equalsIgnoreCase(
+                        codigoProyecto.trim());
+    }
 
+    private int buscarPosicionProyecto(Proyecto proyecto) {
+        for (int i = 0; i < cantidadProyectos; i++) {
+            if (proyectos[i] == proyecto) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private int buscarPosicionUnidad(UnidadInmobiliaria unidad) {
+        for (int i = 0; i < cantidadUnidades; i++) {
+            if (unidades[i] == unidad) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private Proyecto copiarProyecto(Proyecto original) {
+        if (original == null) {
+            return null;
+        }
+        return new Proyecto(
+                original.getCodigo(),
+                original.getNombreCondominio(),
+                original.getDireccion(),
+                original.getDistrito(),
+                original.getCantidadTorres(),
+                original.getCantidadPisos(),
+                original.getFechaEstimadaEntrega());
+    }
+
+    // proyectoDestino permite conservar la referencia interna al registrar una unidad.
+    private UnidadInmobiliaria copiarUnidad(
+            UnidadInmobiliaria original, Proyecto proyectoDestino) {
+
+        if (original == null) {
+            return null;
+        }
+
+        if (original instanceof Flat) {
+            Flat flat = (Flat) original;
+            return new Flat(
+                    flat.getCodigo(), proyectoDestino,
+                    flat.getTorre(), flat.getPiso(),
+                    flat.getAreaTechada(), flat.getAreaLibre(),
+                    flat.getNumeroDormitorios(), flat.getVista(),
+                    flat.getPrecioBasePorMetroCuadrado(), flat.getEstado(),
+                    flat.getRecargoPorPiso());
+        }
+
+        if (original instanceof Duplex) {
+            return new Duplex(
+                    original.getCodigo(), proyectoDestino,
+                    original.getTorre(), original.getPiso(),
+                    original.getAreaTechada(), original.getAreaLibre(),
+                    original.getNumeroDormitorios(), original.getVista(),
+                    original.getPrecioBasePorMetroCuadrado(), original.getEstado());
+        }
+
+        if (original instanceof Penthouse) {
+            Penthouse penthouse = (Penthouse) original;
+            return new Penthouse(
+                    penthouse.getCodigo(), proyectoDestino,
+                    penthouse.getTorre(), penthouse.getPiso(),
+                    penthouse.getAreaTechada(), penthouse.getAreaLibre(),
+                    penthouse.getNumeroDormitorios(), penthouse.getVista(),
+                    penthouse.getPrecioBasePorMetroCuadrado(), penthouse.getEstado(),
+                    penthouse.getRecargoPorVista(),
+                    penthouse.getRecargoPorAzoteaPrivada());
+        }
+
+        return null;
+    }
+
+    private void normalizarProyecto(Proyecto proyecto) {
+        proyecto.setCodigo(proyecto.getCodigo().trim());
+        proyecto.setNombreCondominio(proyecto.getNombreCondominio().trim());
+        proyecto.setDireccion(proyecto.getDireccion().trim());
+        proyecto.setDistrito(proyecto.getDistrito().trim());
+    }
+
+    private boolean textoValido(String texto) {
         return texto != null && !texto.trim().isEmpty();
     }
 
-    // Obtener cantidad de proyectos
     public int getCantidadProyectos() {
         return cantidadProyectos;
     }
 
-    // Obtener cantidad de unidades
     public int getCantidadUnidades() {
         return cantidadUnidades;
     }

@@ -104,8 +104,10 @@ public class SesionEmpleado {
             return "La gestion de empleados no esta disponible.";
         }
 
-        Empleado empleado = gestionEmpleados.buscarEmpleado(dni);
+        boolean modificaCuentaActual = mismoDni(
+                empleadoActual.getDni(), dni);
 
+        Empleado empleado = gestionEmpleados.buscarEmpleado(dni);
         if (empleado == null) {
             return "No se encontro el empleado.";
         }
@@ -117,10 +119,11 @@ public class SesionEmpleado {
                         nuevoNumeroCIP,
                         nuevoCodigoProyecto);
 
+        // Las consultas del gestor ahora devuelven copias; por eso la
+        // identidad de objeto no sirve para detectar la cuenta de la sesion.
         if (resultado.equals(
                 "Rol del empleado modificado correctamente.")
-                && empleadoActual == empleado) {
-
+                && modificaCuentaActual) {
             empleadoActual = gestionEmpleados.buscarEmpleado(dni);
         }
 
@@ -159,13 +162,23 @@ public class SesionEmpleado {
             return "La gestion de empleados no esta disponible.";
         }
 
-        return gestionEmpleados.modificarEmpleado(
+        boolean modificaCuentaActual = mismoDni(
+                empleadoActual.getDni(), dniActual);
+
+        String resultado = gestionEmpleados.modificarEmpleado(
                 dniActual,
                 nuevoDni,
                 nuevosNombres,
                 nuevosApellidos,
                 nuevoUsuario,
                 nuevaContrasena);
+
+        if (resultado.equals("Empleado modificado correctamente.")
+                && modificaCuentaActual) {
+            empleadoActual = gestionEmpleados.buscarEmpleado(nuevoDni);
+        }
+
+        return resultado;
     }
 
     // Modificar datos del ingeniero
@@ -199,16 +212,13 @@ public class SesionEmpleado {
             return "La gestion de empleados no esta disponible.";
         }
 
-        Empleado empleadoAEliminar =
-                gestionEmpleados.buscarEmpleado(dni);
+        boolean eliminaCuentaActual = mismoDni(
+                empleadoActual.getDni(), dni);
 
-        String resultado =
-                gestionEmpleados.eliminarEmpleado(dni);
+        String resultado = gestionEmpleados.eliminarEmpleado(dni);
 
-        if (resultado.equals(
-                "Empleado eliminado correctamente.")
-                && empleadoActual == empleadoAEliminar) {
-
+        if (resultado.equals("Empleado eliminado correctamente.")
+                && eliminaCuentaActual) {
             cerrarSesion();
         }
 
@@ -560,6 +570,12 @@ public class SesionEmpleado {
         return estaAutenticado()
                 && controlAcceso.puedeRegistrarObservacionesPostventa(
                         empleadoActual);
+    }
+
+    // Compara identificadores sin depender de la identidad de los objetos.
+    private boolean mismoDni(String dniA, String dniB) {
+        return dniA != null && dniB != null
+                && dniA.trim().equals(dniB.trim());
     }
 
     // Crear copia de un empleado

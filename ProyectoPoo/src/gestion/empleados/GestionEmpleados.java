@@ -1,4 +1,3 @@
-
 package gestion.empleados;
 
 import gestion.proyectos.GestionProyectos;
@@ -13,17 +12,14 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
 
     private Empleado[] empleados;
     private int cantidad;
-
     private GestionProyectos gestionProyectos;
 
     private static final int CAPACIDAD_MAXIMA = 100;
 
-    // Constructor sin gestor de proyectos
     public GestionEmpleados() {
         this(null);
     }
 
-    // Constructor con gestor de proyectos
     public GestionEmpleados(GestionProyectos gestionProyectos) {
         empleados = new Empleado[CAPACIDAD_MAXIMA];
         cantidad = 0;
@@ -34,9 +30,8 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
         }
     }
 
-    // Vincular el gestor de proyectos compartido
-    public void vincularGestionProyectos(
-            GestionProyectos gestionProyectos) {
+    // Vincula una sola instancia compartida del gestor de proyectos.
+    public void vincularGestionProyectos(GestionProyectos gestionProyectos) {
 
         if (gestionProyectos == null) {
             return;
@@ -44,7 +39,6 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
 
         if (this.gestionProyectos != null
                 && this.gestionProyectos != gestionProyectos) {
-
             throw new IllegalArgumentException(
                     "La gestion de empleados ya esta vinculada a otro gestor de proyectos.");
         }
@@ -53,15 +47,16 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
         gestionProyectos.vincularIntegridadAsignacionIngenieros(this);
     }
 
-    // Obtener el gestor de proyectos vinculado
+    // Se conserva para compatibilidad con la construccion de SesionEmpleado
+    // y con las pruebas de integracion entre ambos gestores.
     public GestionProyectos getGestionProyectos() {
         return gestionProyectos;
     }
 
-    // Registrar empleado
+    // Registra una copia independiente del empleado recibido.
     public String registrarEmpleado(Empleado empleado) {
 
-        if (empleado == null) {
+        if (empleado == null || !tipoEmpleadoValido(empleado)) {
             return "El empleado no es valido.";
         }
 
@@ -72,12 +67,10 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
         Proyecto proyectoIngeniero = null;
 
         if (empleado instanceof IngenieroResidente) {
-
-            IngenieroResidente ingeniero =
+            IngenieroResidente ingenieroEntrada =
                     (IngenieroResidente) empleado;
-
             proyectoIngeniero = buscarProyectoValido(
-                    ingeniero.getCodigoProyectoCargo());
+                    ingenieroEntrada.getCodigoProyectoCargo());
 
             if (proyectoIngeniero == null) {
                 return mensajeErrorProyectoIngeniero();
@@ -96,31 +89,37 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
             return "El nombre de usuario ya esta registrado.";
         }
 
-        if (empleado instanceof IngenieroResidente) {
-
-            IngenieroResidente ingeniero =
-                    (IngenieroResidente) empleado;
-
-            ingeniero.setNumeroCIP(ingeniero.getNumeroCIP().trim());
-            ingeniero.setCodigoProyectoCargo(
-                    proyectoIngeniero.getCodigo());
+        Empleado copia = copiarEmpleado(empleado, true);
+        if (copia == null) {
+            return "El empleado no es valido.";
         }
 
-        empleados[cantidad] = empleado;
+        normalizarEmpleado(copia);
+
+        if (copia instanceof IngenieroResidente) {
+            IngenieroResidente ingeniero = (IngenieroResidente) copia;
+            ingeniero.setCodigoProyectoCargo(proyectoIngeniero.getCodigo());
+        }
+
+        empleados[cantidad] = copia;
         cantidad++;
 
         return "Empleado registrado correctamente.";
     }
 
-    // Buscar empleado por DNI
+    // Devuelve una copia sin contraseña para consultas externas.
     public Empleado buscarEmpleado(String dni) {
+        return copiarEmpleado(buscarEmpleadoInterno(dni), false);
+    }
+
+    // Busca la referencia interna; se mantiene privada para impedir su exposición.
+    private Empleado buscarEmpleadoInterno(String dni) {
 
         if (!textoValido(dni)) {
             return null;
         }
 
         for (int i = 0; i < cantidad; i++) {
-
             if (empleados[i].getDni().trim().equals(dni.trim())) {
                 return empleados[i];
             }
@@ -129,7 +128,29 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
         return null;
     }
 
-    // Modificar datos generales de un empleado
+    // Autenticación interna: compara credenciales y devuelve una copia sin contraseña.
+    Empleado autenticarEmpleado(String usuario, String contrasena) {
+
+        if (!textoValido(usuario) || !textoValido(contrasena)) {
+            return null;
+        }
+
+        for (int i = 0; i < cantidad; i++) {
+            Empleado empleado = empleados[i];
+
+            if (empleado.getUsuario() != null
+                    && empleado.getContrasena() != null
+                    && empleado.getUsuario().trim().equalsIgnoreCase(
+                            usuario.trim())
+                    && empleado.getContrasena().equals(contrasena)) {
+                return copiarEmpleado(empleado, false);
+            }
+        }
+
+        return null;
+    }
+
+    // Modifica los datos generales del registro interno.
     public String modificarEmpleado(
             String dniActual,
             String nuevoDni,
@@ -138,7 +159,7 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
             String nuevoUsuario,
             String nuevaContrasena) {
 
-        Empleado empleado = buscarEmpleado(dniActual);
+        Empleado empleado = buscarEmpleadoInterno(dniActual);
 
         if (empleado == null) {
             return "No se encontro el empleado.";
@@ -149,19 +170,16 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
                 || !textoValido(nuevosApellidos)
                 || !textoValido(nuevoUsuario)
                 || !textoValido(nuevaContrasena)) {
-
             return "Todos los campos son obligatorios.";
         }
 
         if (!empleado.getDni().trim().equals(nuevoDni.trim())
                 && existeDNI(nuevoDni)) {
-
             return "El nuevo DNI ya esta registrado.";
         }
 
         if (!empleado.getUsuario().equalsIgnoreCase(nuevoUsuario.trim())
                 && existeUsuario(nuevoUsuario)) {
-
             return "El nuevo usuario ya esta registrado.";
         }
 
@@ -174,14 +192,14 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
         return "Empleado modificado correctamente.";
     }
 
-    // Modificar rol del empleado
+    // Cambia el tipo concreto del empleado sin exponer ni reemplazar referencias externas.
     public String modificarRolEmpleado(
             String dni,
             String nuevoRol,
             String nuevoNumeroCIP,
             String nuevoCodigoProyecto) {
 
-        Empleado empleado = buscarEmpleado(dni);
+        Empleado empleado = buscarEmpleadoInterno(dni);
 
         if (empleado == null) {
             return "No se encontro el empleado.";
@@ -192,74 +210,58 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
         }
 
         Empleado empleadoActualizado;
+        String rol = nuevoRol.trim();
 
-        if (nuevoRol.trim().equalsIgnoreCase("Administrador")) {
-
+        if (rol.equalsIgnoreCase("Administrador")) {
             empleadoActualizado = new Administrador(
-                    empleado.getDni(),
-                    empleado.getNombres(),
-                    empleado.getApellidos(),
-                    empleado.getUsuario(),
+                    empleado.getDni(), empleado.getNombres(),
+                    empleado.getApellidos(), empleado.getUsuario(),
                     empleado.getContrasena());
 
-        } else if (nuevoRol.trim().equalsIgnoreCase(
-                "Asesor Inmobiliario")) {
-
+        } else if (rol.equalsIgnoreCase("Asesor Inmobiliario")) {
             empleadoActualizado = new AsesorInmobiliario(
-                    empleado.getDni(),
-                    empleado.getNombres(),
-                    empleado.getApellidos(),
-                    empleado.getUsuario(),
+                    empleado.getDni(), empleado.getNombres(),
+                    empleado.getApellidos(), empleado.getUsuario(),
                     empleado.getContrasena());
 
-        } else if (nuevoRol.trim().equalsIgnoreCase(
-                "Ingeniero Residente")) {
+        } else if (rol.equalsIgnoreCase("Ingeniero Residente")) {
 
             if (!textoValido(nuevoNumeroCIP)
                     || !textoValido(nuevoCodigoProyecto)) {
-
                 return "El CIP y el proyecto son obligatorios para el ingeniero residente.";
             }
 
-            Proyecto proyecto = buscarProyectoValido(
-                    nuevoCodigoProyecto);
-
+            Proyecto proyecto = buscarProyectoValido(nuevoCodigoProyecto);
             if (proyecto == null) {
                 return mensajeErrorProyectoIngeniero();
             }
 
             empleadoActualizado = new IngenieroResidente(
-                    empleado.getDni(),
-                    empleado.getNombres(),
-                    empleado.getApellidos(),
-                    empleado.getUsuario(),
-                    empleado.getContrasena(),
-                    nuevoNumeroCIP.trim(),
+                    empleado.getDni(), empleado.getNombres(),
+                    empleado.getApellidos(), empleado.getUsuario(),
+                    empleado.getContrasena(), nuevoNumeroCIP.trim(),
                     proyecto.getCodigo());
 
         } else {
             return "El rol seleccionado no es valido.";
         }
 
-        // Reemplazar el empleado conservando su posicion
-        for (int i = 0; i < cantidad; i++) {
-
-            if (empleados[i] == empleado) {
-                empleados[i] = empleadoActualizado;
-                return "Rol del empleado modificado correctamente.";
-            }
+        int posicion = buscarPosicionEmpleado(empleado);
+        if (posicion == -1) {
+            return "No se pudo modificar el rol del empleado.";
         }
 
-        return "No se pudo modificar el rol del empleado.";
+        empleados[posicion] = empleadoActualizado;
+        return "Rol del empleado modificado correctamente.";
     }
 
-    // Modificar datos particulares del ingeniero residente
+    // Modifica los datos particulares de un ingeniero residente.
     public String modificarDatosIngeniero(
             String dni,
             String nuevoNumeroCIP,
             String nuevoCodigoProyecto) {
 
-        Empleado empleado = buscarEmpleado(dni);
+        Empleado empleado = buscarEmpleadoInterno(dni);
 
         if (empleado == null) {
             return "No se encontro el empleado.";
@@ -271,26 +273,21 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
 
         if (!textoValido(nuevoNumeroCIP)
                 || !textoValido(nuevoCodigoProyecto)) {
-
             return "Todos los campos son obligatorios.";
         }
 
         Proyecto proyecto = buscarProyectoValido(nuevoCodigoProyecto);
-
         if (proyecto == null) {
             return mensajeErrorProyectoIngeniero();
         }
 
-        IngenieroResidente ingeniero =
-                (IngenieroResidente) empleado;
-
+        IngenieroResidente ingeniero = (IngenieroResidente) empleado;
         ingeniero.setNumeroCIP(nuevoNumeroCIP.trim());
         ingeniero.setCodigoProyectoCargo(proyecto.getCodigo());
 
         return "Datos del ingeniero modificados correctamente.";
     }
 
-    // Eliminar empleado por DNI
     public String eliminarEmpleado(String dni) {
 
         if (!textoValido(dni)) {
@@ -298,9 +295,7 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
         }
 
         int posicion = -1;
-
         for (int i = 0; i < cantidad; i++) {
-
             if (empleados[i].getDni().trim().equals(dni.trim())) {
                 posicion = i;
                 break;
@@ -321,19 +316,16 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
         return "Empleado eliminado correctamente.";
     }
 
-    // Listar todos los empleados registrados
+    // Devuelve copias independientes sin contraseñas.
     public Empleado[] listarEmpleados() {
 
         Empleado[] lista = new Empleado[cantidad];
-
         for (int i = 0; i < cantidad; i++) {
-            lista[i] = empleados[i];
+            lista[i] = copiarEmpleado(empleados[i], false);
         }
-
         return lista;
     }
 
-    // Validar DNI duplicado
     public boolean existeDNI(String dni) {
 
         if (!textoValido(dni)) {
@@ -341,16 +333,13 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
         }
 
         for (int i = 0; i < cantidad; i++) {
-
             if (empleados[i].getDni().trim().equals(dni.trim())) {
                 return true;
             }
         }
-
         return false;
     }
 
-    // Validar usuario duplicado
     public boolean existeUsuario(String usuario) {
 
         if (!textoValido(usuario)) {
@@ -358,18 +347,14 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
         }
 
         for (int i = 0; i < cantidad; i++) {
-
-            if (empleados[i].getUsuario().trim()
-                    .equalsIgnoreCase(usuario.trim())) {
-
+            if (empleados[i].getUsuario().trim().equalsIgnoreCase(
+                    usuario.trim())) {
                 return true;
             }
         }
-
         return false;
     }
 
-    // Validar campos obligatorios
     private boolean datosObligatoriosCompletos(Empleado empleado) {
 
         boolean datosBase = textoValido(empleado.getDni())
@@ -383,46 +368,98 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
         }
 
         if (empleado instanceof IngenieroResidente) {
-
-            IngenieroResidente ingeniero =
-                    (IngenieroResidente) empleado;
-
+            IngenieroResidente ingeniero = (IngenieroResidente) empleado;
             return textoValido(ingeniero.getNumeroCIP())
-                    && textoValido(
-                            ingeniero.getCodigoProyectoCargo());
+                    && textoValido(ingeniero.getCodigoProyectoCargo());
         }
 
         return true;
     }
 
-    // Buscar un proyecto existente para asignarlo a un ingeniero
-    private Proyecto buscarProyectoValido(String codigoProyecto) {
+    private boolean tipoEmpleadoValido(Empleado empleado) {
+        return empleado instanceof Administrador
+                || empleado instanceof AsesorInmobiliario
+                || empleado instanceof IngenieroResidente;
+    }
 
-        if (!textoValido(codigoProyecto)
-                || gestionProyectos == null) {
+    private Empleado copiarEmpleado(
+            Empleado original, boolean incluirContrasena) {
 
+        if (original == null) {
             return null;
         }
 
+        String contrasena = incluirContrasena
+                ? original.getContrasena() : null;
+
+        if (original instanceof Administrador) {
+            return new Administrador(
+                    original.getDni(), original.getNombres(),
+                    original.getApellidos(), original.getUsuario(),
+                    contrasena);
+        }
+
+        if (original instanceof AsesorInmobiliario) {
+            return new AsesorInmobiliario(
+                    original.getDni(), original.getNombres(),
+                    original.getApellidos(), original.getUsuario(),
+                    contrasena);
+        }
+
+        if (original instanceof IngenieroResidente) {
+            IngenieroResidente ingeniero = (IngenieroResidente) original;
+            return new IngenieroResidente(
+                    original.getDni(), original.getNombres(),
+                    original.getApellidos(), original.getUsuario(),
+                    contrasena, ingeniero.getNumeroCIP(),
+                    ingeniero.getCodigoProyectoCargo());
+        }
+
+        return null;
+    }
+
+    private void normalizarEmpleado(Empleado empleado) {
+        empleado.setDni(empleado.getDni().trim());
+        empleado.setNombres(empleado.getNombres().trim());
+        empleado.setApellidos(empleado.getApellidos().trim());
+        empleado.setUsuario(empleado.getUsuario().trim());
+        empleado.setContrasena(empleado.getContrasena().trim());
+
+        if (empleado instanceof IngenieroResidente) {
+            IngenieroResidente ingeniero = (IngenieroResidente) empleado;
+            ingeniero.setNumeroCIP(ingeniero.getNumeroCIP().trim());
+            ingeniero.setCodigoProyectoCargo(
+                    ingeniero.getCodigoProyectoCargo().trim());
+        }
+    }
+
+    private int buscarPosicionEmpleado(Empleado empleado) {
+        for (int i = 0; i < cantidad; i++) {
+            if (empleados[i] == empleado) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private Proyecto buscarProyectoValido(String codigoProyecto) {
+        if (!textoValido(codigoProyecto) || gestionProyectos == null) {
+            return null;
+        }
         return gestionProyectos.buscarProyecto(codigoProyecto.trim());
     }
 
-    // Obtener mensaje de error de validacion del proyecto
     private String mensajeErrorProyectoIngeniero() {
-
         if (gestionProyectos == null) {
             return "La gestion de proyectos no esta disponible.";
         }
-
         return "El proyecto asignado al ingeniero no existe.";
     }
 
-    // Validar texto vacio
     private boolean textoValido(String texto) {
         return texto != null && !texto.trim().isEmpty();
     }
 
-    // Verificar si hay ingenieros asignados a un proyecto
     @Override
     public boolean tieneIngenierosAsignados(String codigoProyecto) {
 
@@ -431,19 +468,13 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
         }
 
         for (int i = 0; i < cantidad; i++) {
-
             if (empleados[i] instanceof IngenieroResidente) {
-
                 IngenieroResidente ingeniero =
                         (IngenieroResidente) empleados[i];
 
-                String codigoAsignado =
-                        ingeniero.getCodigoProyectoCargo();
-
-                if (textoValido(codigoAsignado)
-                        && codigoAsignado.trim().equalsIgnoreCase(
-                                codigoProyecto.trim())) {
-
+                if (textoValido(ingeniero.getCodigoProyectoCargo())
+                        && ingeniero.getCodigoProyectoCargo().trim()
+                                .equalsIgnoreCase(codigoProyecto.trim())) {
                     return true;
                 }
             }
@@ -452,39 +483,28 @@ public class GestionEmpleados implements IntegridadAsignacionIngenieros {
         return false;
     }
 
-    // Actualizar el codigo del proyecto en los ingenieros asignados
     @Override
     public void actualizarCodigoProyectoIngenieros(
-            String codigoAnterior,
-            String nuevoCodigo) {
+            String codigoAnterior, String nuevoCodigo) {
 
-        if (!textoValido(codigoAnterior)
-                || !textoValido(nuevoCodigo)) {
+        if (!textoValido(codigoAnterior) || !textoValido(nuevoCodigo)) {
             return;
         }
 
         for (int i = 0; i < cantidad; i++) {
-
             if (empleados[i] instanceof IngenieroResidente) {
-
                 IngenieroResidente ingeniero =
                         (IngenieroResidente) empleados[i];
 
-                String codigoAsignado =
-                        ingeniero.getCodigoProyectoCargo();
-
-                if (textoValido(codigoAsignado)
-                        && codigoAsignado.trim().equalsIgnoreCase(
-                                codigoAnterior.trim())) {
-
-                    ingeniero.setCodigoProyectoCargo(
-                            nuevoCodigo.trim());
+                if (textoValido(ingeniero.getCodigoProyectoCargo())
+                        && ingeniero.getCodigoProyectoCargo().trim()
+                                .equalsIgnoreCase(codigoAnterior.trim())) {
+                    ingeniero.setCodigoProyectoCargo(nuevoCodigo.trim());
                 }
             }
         }
     }
 
-    // Obtener cantidad de empleados registrados
     public int getCantidad() {
         return cantidad;
     }
