@@ -9,7 +9,10 @@ public class PruebaGestionPersonalSesion {
 
     public static void main(String[] args) {
 
-        GestionEmpleados gestion = new GestionEmpleados();
+        GestionEmpleados gestion = new GestionEmpleados(
+                DatosPrueba.crearProyectos(
+                        "PROY001", "PROY002", "PROY003")
+        );
 
         // Registrar empleados iniciales
         gestion.registrarEmpleado(
@@ -41,7 +44,6 @@ public class PruebaGestionPersonalSesion {
         System.out.println(
                 sesion.iniciarSesion("admin", "12345"));
 
-        // Registrar empleado
         System.out.println("\nRegistro:");
 
         System.out.println(
@@ -50,7 +52,6 @@ public class PruebaGestionPersonalSesion {
                                 "55555555", "Luis", "Torres",
                                 "ltorres", "12345")));
 
-        // Validar DNI duplicado
         System.out.println("\nDNI duplicado:");
 
         System.out.println(
@@ -59,7 +60,6 @@ public class PruebaGestionPersonalSesion {
                                 "22222222", "Pedro", "Diaz",
                                 "pdiaz", "12345")));
 
-        // Modificar datos generales
         System.out.println("\nModificar empleado:");
 
         System.out.println(
@@ -71,7 +71,6 @@ public class PruebaGestionPersonalSesion {
                         "mlopez",
                         "54321"));
 
-        // Modificar rol
         System.out.println("\nModificar rol:");
 
         System.out.println(
@@ -81,7 +80,6 @@ public class PruebaGestionPersonalSesion {
                         "CIP98765",
                         "PROY002"));
 
-        // Modificar datos particulares
         System.out.println("\nModificar datos del ingeniero:");
 
         System.out.println(
@@ -90,7 +88,6 @@ public class PruebaGestionPersonalSesion {
                         "CIP11111",
                         "PROY003"));
 
-        // Buscar empleado
         System.out.println("\nBuscar empleado:");
 
         Empleado encontrado =
@@ -101,7 +98,6 @@ public class PruebaGestionPersonalSesion {
             System.out.println(encontrado.getRol());
         }
 
-        // Listar empleados
         System.out.println("\nCantidad visible:");
 
         System.out.println(sesion.listarEmpleados().length);

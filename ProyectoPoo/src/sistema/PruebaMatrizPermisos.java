@@ -9,7 +9,9 @@ public class PruebaMatrizPermisos {
 
     public static void main(String[] args) {
 
-        GestionEmpleados gestion = new GestionEmpleados();
+        GestionEmpleados gestion = new GestionEmpleados(
+                DatosPrueba.crearProyectos("PROY001")
+        );
 
         gestion.registrarEmpleado(
                 new Administrador(
@@ -29,11 +31,11 @@ public class PruebaMatrizPermisos {
 
         SesionEmpleado sesion = new SesionEmpleado(gestion);
 
-        // Comprobar acceso sin autenticacion
+        // Acceso sin autenticacion
         System.out.println("=== SIN AUTENTICACION ===");
         mostrarPermisos(sesion);
 
-        // Comprobar administrador
+        // Administrador
         System.out.println("\n=== ADMINISTRADOR ===");
 
         System.out.println(
@@ -43,7 +45,7 @@ public class PruebaMatrizPermisos {
 
         sesion.cerrarSesion();
 
-        // Comprobar asesor inmobiliario
+        // Asesor inmobiliario
         System.out.println("\n=== ASESOR INMOBILIARIO ===");
 
         System.out.println(
@@ -53,7 +55,7 @@ public class PruebaMatrizPermisos {
 
         sesion.cerrarSesion();
 
-        // Comprobar ingeniero residente
+        // Ingeniero residente
         System.out.println("\n=== INGENIERO RESIDENTE ===");
 
         System.out.println(
@@ -64,6 +66,7 @@ public class PruebaMatrizPermisos {
         sesion.cerrarSesion();
 
         System.out.println("\n=== FINALIZACION ===");
+
         System.out.println("Sesion activa: "
                 + sesion.estaAutenticado());
     }

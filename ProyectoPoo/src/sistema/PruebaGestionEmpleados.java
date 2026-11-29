@@ -8,12 +8,11 @@ public class PruebaGestionEmpleados {
 
     public static void main(String[] args) {
 
-        GestionEmpleados gestion = new GestionEmpleados();
+        GestionEmpleados gestion = new GestionEmpleados(
+                DatosPrueba.crearProyectos("PROY001", "PROY002")
+        );
 
-        // =====================================
-        // 1. REGISTRO
-        // =====================================
-
+        // Registro
         System.out.println("=== REGISTRO ===");
 
         System.out.println(gestion.registrarEmpleado(
@@ -28,11 +27,7 @@ public class PruebaGestionEmpleados {
                 new IngenieroResidente("33333333", "Jose", "Garcia",
                         "jgarcia", "12345", "CIP12345", "PROY001")));
 
-
-        // =====================================
-        // 2. VALIDACIONES DE REGISTRO
-        // =====================================
-
+        // Validaciones de registro
         System.out.println("\n=== VALIDACIONES DE REGISTRO ===");
 
         System.out.println(gestion.registrarEmpleado(
@@ -51,11 +46,7 @@ public class PruebaGestionEmpleados {
                 new Administrador("66666666", "Pedro", "Diaz",
                         "mlopez", "12345")));
 
-
-        // =====================================
-        // 3. BUSQUEDA
-        // =====================================
-
+        // Busqueda
         System.out.println("\n=== BUSQUEDA ===");
 
         Empleado encontrado = gestion.buscarEmpleado("22222222");
@@ -67,74 +58,47 @@ public class PruebaGestionEmpleados {
             System.out.println("Empleado no encontrado.");
         }
 
-
-        // =====================================
-        // 4. VALIDAR MODIFICACION DE DNI DUPLICADO
-        // =====================================
-
+        // Validar DNI duplicado al modificar
         System.out.println("\n=== DNI DUPLICADO AL MODIFICAR ===");
 
         System.out.println(gestion.modificarEmpleado(
                 "22222222", "33333333",
                 "Maria", "Lopez", "mlopez", "54321"));
 
-
-        // =====================================
-        // 5. VALIDAR USUARIO DUPLICADO
-        // =====================================
-
+        // Validar usuario duplicado
         System.out.println("\n=== USUARIO DUPLICADO AL MODIFICAR ===");
 
         System.out.println(gestion.modificarEmpleado(
                 "22222222", "22222222",
                 "Maria", "Lopez", "jgarcia", "54321"));
 
-
-        // =====================================
-        // 6. VALIDAR CAMPOS VACIOS
-        // =====================================
-
+        // Validar campos vacios
         System.out.println("\n=== CAMPOS VACIOS AL MODIFICAR ===");
 
         System.out.println(gestion.modificarEmpleado(
                 "22222222", "22222222",
                 "Maria", " ", "mlopez", "54321"));
 
-
-        // =====================================
-        // 7. MODIFICACION CORRECTA
-        // =====================================
-
+        // Modificacion correcta
         System.out.println("\n=== MODIFICACION ===");
 
         System.out.println(gestion.modificarEmpleado(
                 "22222222", "22222223",
                 "Maria", "Lopez", "mlopez2", "54321"));
 
-
-        // =====================================
-        // 8. VALIDAR MODIFICACION DEL INGENIERO
-        // =====================================
-
+        // Validar modificacion del ingeniero
         System.out.println("\n=== VALIDACION MODIFICACION INGENIERO ===");
 
-        // CIP vacio
         System.out.println(gestion.modificarDatosIngeniero(
                 "33333333", "", "PROY002"));
 
-        // Proyecto vacio
         System.out.println(gestion.modificarDatosIngeniero(
                 "33333333", "CIP98765", ""));
 
-        // Intentar modificar datos de un asesor como ingeniero
         System.out.println(gestion.modificarDatosIngeniero(
                 "22222223", "CIP98765", "PROY002"));
 
-
-        // =====================================
-        // 9. MODIFICACION CORRECTA DEL INGENIERO
-        // =====================================
-
+        // Modificacion correcta del ingeniero
         System.out.println("\n=== MODIFICACION DE INGENIERO ===");
 
         System.out.println(gestion.modificarDatosIngeniero(
@@ -155,20 +119,12 @@ public class PruebaGestionEmpleados {
                     + ingeniero.getCodigoProyectoCargo());
         }
 
-
-        // =====================================
-        // 10. ELIMINACION
-        // =====================================
-
+        // Eliminacion
         System.out.println("\n=== ELIMINACION ===");
 
         System.out.println(gestion.eliminarEmpleado("11111111"));
 
-
-        // =====================================
-        // 11. LISTADO FINAL
-        // =====================================
-
+        // Listado final
         System.out.println("\n=== EMPLEADOS REGISTRADOS ===");
 
         for (Empleado empleado : gestion.listarEmpleados()) {
@@ -180,6 +136,5 @@ public class PruebaGestionEmpleados {
         }
 
         System.out.println("\nTotal: " + gestion.getCantidad());
-
     }
 }

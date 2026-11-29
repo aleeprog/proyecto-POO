@@ -17,11 +17,11 @@ public class PruebaAccesoProyectos {
 
     public static void main(String[] args) {
 
-        GestionEmpleados gestionEmpleados =
-                new GestionEmpleados();
-
         GestionProyectos gestionProyectos =
                 new GestionProyectos();
+
+        GestionEmpleados gestionEmpleados =
+                new GestionEmpleados(gestionProyectos);
 
         gestionEmpleados.registrarEmpleado(
                 new Administrador(
@@ -70,6 +70,7 @@ public class PruebaAccesoProyectos {
                 10000,
                 15000);
 
+        // Acceso sin autenticacion
         System.out.println("=== ACCESO SIN AUTENTICACION ===");
 
         System.out.println(
@@ -78,6 +79,7 @@ public class PruebaAccesoProyectos {
         System.out.println(
                 sesion.registrarUnidad(flat));
 
+        // Sesion administrador
         System.out.println("\n=== SESION ADMINISTRADOR ===");
 
         System.out.println(
@@ -93,6 +95,7 @@ public class PruebaAccesoProyectos {
         System.out.println(
                 sesion.registrarProyecto(proyecto));
 
+        // Registro de unidades
         System.out.println("\n=== REGISTRO DE UNIDADES ===");
 
         System.out.println(sesion.registrarUnidad(flat));
@@ -112,6 +115,7 @@ public class PruebaAccesoProyectos {
         System.out.println(
                 sesion.registrarUnidad(flatDuplicado));
 
+        // Calculo polimorfico
         System.out.println("\n=== CALCULO POLIMORFICO ===");
 
         for (UnidadInmobiliaria unidad :
@@ -124,6 +128,7 @@ public class PruebaAccesoProyectos {
                     + unidad.calcularPrecio());
         }
 
+        // Busqueda
         System.out.println("\n=== BUSQUEDA ===");
 
         Proyecto proyectoEncontrado =
@@ -142,6 +147,7 @@ public class PruebaAccesoProyectos {
                 ? unidadEncontrada
                 : "Unidad no encontrada.");
 
+        // Modificacion de proyecto
         System.out.println("\n=== MODIFICACION DE PROYECTO ===");
 
         System.out.println(
@@ -155,6 +161,7 @@ public class PruebaAccesoProyectos {
                         15,
                         LocalDate.of(2028, 6, 30)));
 
+        // Modificacion de Flat
         System.out.println("\n=== MODIFICACION DE FLAT ===");
 
         System.out.println(
@@ -175,6 +182,7 @@ public class PruebaAccesoProyectos {
                 sesion.modificarRecargoFlat(
                         "PROY001", "FL002", 250));
 
+        // Modificacion de Penthouse
         System.out.println("\n=== MODIFICACION DE PENTHOUSE ===");
 
         System.out.println(
@@ -184,6 +192,7 @@ public class PruebaAccesoProyectos {
                         12000,
                         18000));
 
+        // Precios actualizados
         System.out.println("\n=== PRECIOS ACTUALIZADOS ===");
 
         for (UnidadInmobiliaria unidad :
@@ -196,6 +205,7 @@ public class PruebaAccesoProyectos {
                     + unidad.calcularPrecio());
         }
 
+        // Intentar eliminar proyecto con unidades
         System.out.println("\n=== ELIMINACION DE PROYECTO CON UNIDADES ===");
 
         System.out.println(
@@ -203,6 +213,7 @@ public class PruebaAccesoProyectos {
 
         sesion.cerrarSesion();
 
+        // Sesion asesor
         System.out.println("\n=== SESION ASESOR ===");
 
         System.out.println(
@@ -244,23 +255,31 @@ public class PruebaAccesoProyectos {
 
         sesion.cerrarSesion();
 
+        // Acceso sin sesion
         System.out.println("\n=== ACCESO SIN SESION ===");
 
         System.out.println(
                 sesion.eliminarUnidad("PROY001", "FL002"));
 
+        // Administrador para eliminacion
         System.out.println("\n=== SESION ADMINISTRADOR PARA ELIMINACION ===");
 
         System.out.println(
                 sesion.iniciarSesion("admin", "admin123"));
 
-        System.out.println(sesion.eliminarUnidad("PROY001", "FL002"));
-        System.out.println(sesion.eliminarUnidad("PROY001", "DX001"));
-        System.out.println(sesion.eliminarUnidad("PROY001", "PH001"));
+        System.out.println(
+                sesion.eliminarUnidad("PROY001", "FL002"));
+
+        System.out.println(
+                sesion.eliminarUnidad("PROY001", "DX001"));
+
+        System.out.println(
+                sesion.eliminarUnidad("PROY001", "PH001"));
 
         System.out.println(
                 sesion.eliminarProyecto("PROY001"));
 
+        // Cantidades finales
         System.out.println("\n=== CANTIDADES FINALES ===");
 
         System.out.println(

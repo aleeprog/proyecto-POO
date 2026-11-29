@@ -9,7 +9,9 @@ public class PruebaCambioRol {
 
     public static void main(String[] args) {
 
-        GestionEmpleados gestion = new GestionEmpleados();
+        GestionEmpleados gestion = new GestionEmpleados(
+                DatosPrueba.crearProyectos("PROY001")
+        );
 
         // Registrar empleados de prueba
         gestion.registrarEmpleado(
@@ -29,7 +31,7 @@ public class PruebaCambioRol {
 
         SesionEmpleado sesion = new SesionEmpleado(gestion);
 
-        // Probar modificacion de rol por administrador
+        // Modificacion de rol por administrador
         System.out.println("=== ADMINISTRADOR ===");
 
         System.out.println(
@@ -69,7 +71,7 @@ public class PruebaCambioRol {
 
         sesion.cerrarSesion();
 
-        // Probar acceso no autorizado
+        // Acceso no autorizado
         System.out.println("\n=== ASESOR ===");
 
         System.out.println(
@@ -96,7 +98,7 @@ public class PruebaCambioRol {
 
         sesion.cerrarSesion();
 
-        // Probar actualizacion de permisos del propio usuario
+        // Actualizacion de permisos del propio usuario
         System.out.println("\n=== CAMBIO DE ROL DEL ADMINISTRADOR ===");
 
         System.out.println(

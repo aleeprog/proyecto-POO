@@ -12,8 +12,10 @@ public class PruebaIntegracionRoles {
 
     public static void main(String[] args) {
 
-        GestionEmpleados empleados = new GestionEmpleados();
         GestionProyectos proyectos = new GestionProyectos();
+
+        GestionEmpleados empleados =
+                new GestionEmpleados(proyectos);
 
         empleados.registrarEmpleado(
                 new Administrador(

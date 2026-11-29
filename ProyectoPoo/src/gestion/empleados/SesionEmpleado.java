@@ -16,7 +16,11 @@ public class SesionEmpleado {
 
     // Constructor compatible con la gestion de empleados
     public SesionEmpleado(GestionEmpleados gestionEmpleados) {
-        this(gestionEmpleados, null);
+        this(
+                gestionEmpleados,
+                gestionEmpleados != null
+                        ? gestionEmpleados.getGestionProyectos()
+                        : null);
     }
 
     // Constructor con gestion de empleados y proyectos
@@ -26,6 +30,13 @@ public class SesionEmpleado {
 
         this.gestionEmpleados = gestionEmpleados;
         this.gestionProyectos = gestionProyectos;
+
+        if (this.gestionEmpleados != null
+                && this.gestionProyectos != null) {
+
+            this.gestionEmpleados.vincularGestionProyectos(
+                    this.gestionProyectos);
+        }
 
         autenticacion =
                 new AutenticacionEmpleados(gestionEmpleados);

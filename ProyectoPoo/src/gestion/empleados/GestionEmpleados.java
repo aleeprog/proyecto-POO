@@ -1,10 +1,12 @@
 
 package gestion.empleados;
 
+import gestion.proyectos.GestionProyectos;
 import modelo.empleados.Empleado;
 import modelo.empleados.Administrador;
 import modelo.empleados.AsesorInmobiliario;
 import modelo.empleados.IngenieroResidente;
+import modelo.proyectos.Proyecto;
 
 public class GestionEmpleados {
 
@@ -12,12 +14,43 @@ public class GestionEmpleados {
     private Empleado[] empleados;
     private int cantidad;
 
+    private GestionProyectos gestionProyectos;
+
     private static final int CAPACIDAD_MAXIMA = 100;
 
-    // Constructor
+    // Constructor sin gestor de proyectos
     public GestionEmpleados() {
+        this(null);
+    }
+
+    // Constructor con gestor de proyectos
+    public GestionEmpleados(GestionProyectos gestionProyectos) {
         empleados = new Empleado[CAPACIDAD_MAXIMA];
         cantidad = 0;
+        this.gestionProyectos = gestionProyectos;
+    }
+
+    // Vincular el gestor de proyectos compartido
+    public void vincularGestionProyectos(
+            GestionProyectos gestionProyectos) {
+
+        if (gestionProyectos == null) {
+            return;
+        }
+
+        if (this.gestionProyectos != null
+                && this.gestionProyectos != gestionProyectos) {
+
+            throw new IllegalArgumentException(
+                    "La gestion de empleados ya esta vinculada a otro gestor de proyectos.");
+        }
+
+        this.gestionProyectos = gestionProyectos;
+    }
+
+    // Obtener el gestor de proyectos vinculado
+    public GestionProyectos getGestionProyectos() {
+        return gestionProyectos;
     }
 
     // Registrar empleado
@@ -31,6 +64,21 @@ public class GestionEmpleados {
             return "Todos los campos obligatorios deben completarse.";
         }
 
+        Proyecto proyectoIngeniero = null;
+
+        if (empleado instanceof IngenieroResidente) {
+
+            IngenieroResidente ingeniero =
+                    (IngenieroResidente) empleado;
+
+            proyectoIngeniero = buscarProyectoValido(
+                    ingeniero.getCodigoProyectoCargo());
+
+            if (proyectoIngeniero == null) {
+                return mensajeErrorProyectoIngeniero();
+            }
+        }
+
         if (cantidad >= empleados.length) {
             return "Se alcanzo el limite de empleados.";
         }
@@ -41,6 +89,16 @@ public class GestionEmpleados {
 
         if (existeUsuario(empleado.getUsuario())) {
             return "El nombre de usuario ya esta registrado.";
+        }
+
+        if (empleado instanceof IngenieroResidente) {
+
+            IngenieroResidente ingeniero =
+                    (IngenieroResidente) empleado;
+
+            ingeniero.setNumeroCIP(ingeniero.getNumeroCIP().trim());
+            ingeniero.setCodigoProyectoCargo(
+                    proyectoIngeniero.getCodigo());
         }
 
         empleados[cantidad] = empleado;
@@ -90,7 +148,7 @@ public class GestionEmpleados {
             return "Todos los campos son obligatorios.";
         }
 
-        if (!empleado.getDni().equals(nuevoDni.trim())
+        if (!empleado.getDni().trim().equals(nuevoDni.trim())
                 && existeDNI(nuevoDni)) {
 
             return "El nuevo DNI ya esta registrado.";
@@ -158,6 +216,13 @@ public class GestionEmpleados {
                 return "El CIP y el proyecto son obligatorios para el ingeniero residente.";
             }
 
+            Proyecto proyecto = buscarProyectoValido(
+                    nuevoCodigoProyecto);
+
+            if (proyecto == null) {
+                return mensajeErrorProyectoIngeniero();
+            }
+
             empleadoActualizado = new IngenieroResidente(
                     empleado.getDni(),
                     empleado.getNombres(),
@@ -165,7 +230,7 @@ public class GestionEmpleados {
                     empleado.getUsuario(),
                     empleado.getContrasena(),
                     nuevoNumeroCIP.trim(),
-                    nuevoCodigoProyecto.trim());
+                    proyecto.getCodigo());
 
         } else {
             return "El rol seleccionado no es valido.";
@@ -205,11 +270,17 @@ public class GestionEmpleados {
             return "Todos los campos son obligatorios.";
         }
 
+        Proyecto proyecto = buscarProyectoValido(nuevoCodigoProyecto);
+
+        if (proyecto == null) {
+            return mensajeErrorProyectoIngeniero();
+        }
+
         IngenieroResidente ingeniero =
                 (IngenieroResidente) empleado;
 
         ingeniero.setNumeroCIP(nuevoNumeroCIP.trim());
-        ingeniero.setCodigoProyectoCargo(nuevoCodigoProyecto.trim());
+        ingeniero.setCodigoProyectoCargo(proyecto.getCodigo());
 
         return "Datos del ingeniero modificados correctamente.";
     }
@@ -317,6 +388,28 @@ public class GestionEmpleados {
         }
 
         return true;
+    }
+
+    // Buscar un proyecto existente para asignarlo a un ingeniero
+    private Proyecto buscarProyectoValido(String codigoProyecto) {
+
+        if (!textoValido(codigoProyecto)
+                || gestionProyectos == null) {
+
+            return null;
+        }
+
+        return gestionProyectos.buscarProyecto(codigoProyecto.trim());
+    }
+
+    // Obtener mensaje de error de validacion del proyecto
+    private String mensajeErrorProyectoIngeniero() {
+
+        if (gestionProyectos == null) {
+            return "La gestion de proyectos no esta disponible.";
+        }
+
+        return "El proyecto asignado al ingeniero no existe.";
     }
 
     // Validar texto vacio

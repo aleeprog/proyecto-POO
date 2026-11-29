@@ -11,7 +11,9 @@ public class PruebaSesionEmpleado {
 
     public static void main(String[] args) {
 
-        GestionEmpleados gestion = new GestionEmpleados();
+        GestionEmpleados gestion = new GestionEmpleados(
+                DatosPrueba.crearProyectos("PROY001")
+        );
 
         // Registrar usuarios iniciales
         Administrador administrador = new Administrador(

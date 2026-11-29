@@ -11,7 +11,9 @@ public class PruebaSeguridad {
 
     public static void main(String[] args) {
 
-        GestionEmpleados gestion = new GestionEmpleados();
+        GestionEmpleados gestion = new GestionEmpleados(
+                DatosPrueba.crearProyectos("PROY001")
+        );
 
         // Registrar empleados de prueba
         gestion.registrarEmpleado(
@@ -32,7 +34,7 @@ public class PruebaSeguridad {
 
         SesionEmpleado sesion = new SesionEmpleado(gestion);
 
-        // Probar acceso sin autenticacion
+        // Acceso sin autenticacion
         System.out.println("=== ACCESO SIN AUTENTICACION ===");
 
         System.out.println("Autenticado: "
@@ -41,7 +43,7 @@ public class PruebaSeguridad {
         System.out.println("Puede modificar proyectos: "
                 + sesion.puedeModificarProyectos());
 
-        // Probar credenciales incorrectas
+        // Credenciales incorrectas
         System.out.println("\n=== CREDENCIALES INCORRECTAS ===");
 
         System.out.println(
@@ -50,7 +52,7 @@ public class PruebaSeguridad {
         System.out.println("Autenticado: "
                 + sesion.estaAutenticado());
 
-        // Probar administrador
+        // Administrador
         System.out.println("\n=== SESION ADMINISTRADOR ===");
 
         System.out.println(
@@ -70,7 +72,7 @@ public class PruebaSeguridad {
 
         sesion.cerrarSesion();
 
-        // Probar asesor inmobiliario
+        // Asesor inmobiliario
         System.out.println("\n=== SESION ASESOR ===");
 
         System.out.println(
@@ -90,7 +92,7 @@ public class PruebaSeguridad {
 
         sesion.cerrarSesion();
 
-        // Probar ingeniero residente
+        // Ingeniero residente
         System.out.println("\n=== SESION INGENIERO ===");
 
         System.out.println(
@@ -110,7 +112,7 @@ public class PruebaSeguridad {
 
         sesion.cerrarSesion();
 
-        // Comprobar cierre de sesion
+        // Cierre de sesion
         System.out.println("\n=== CIERRE DE SESION ===");
 
         System.out.println("Autenticado: "
