@@ -2,15 +2,15 @@
 package gestion.empleados;
 
 import gestion.proyectos.GestionProyectos;
+import gestion.proyectos.IntegridadAsignacionIngenieros;
 import modelo.empleados.Empleado;
 import modelo.empleados.Administrador;
 import modelo.empleados.AsesorInmobiliario;
 import modelo.empleados.IngenieroResidente;
 import modelo.proyectos.Proyecto;
 
-public class GestionEmpleados {
+public class GestionEmpleados implements IntegridadAsignacionIngenieros {
 
-    // Arreglo de empleados
     private Empleado[] empleados;
     private int cantidad;
 
@@ -28,6 +28,10 @@ public class GestionEmpleados {
         empleados = new Empleado[CAPACIDAD_MAXIMA];
         cantidad = 0;
         this.gestionProyectos = gestionProyectos;
+
+        if (gestionProyectos != null) {
+            gestionProyectos.vincularIntegridadAsignacionIngenieros(this);
+        }
     }
 
     // Vincular el gestor de proyectos compartido
@@ -46,6 +50,7 @@ public class GestionEmpleados {
         }
 
         this.gestionProyectos = gestionProyectos;
+        gestionProyectos.vincularIntegridadAsignacionIngenieros(this);
     }
 
     // Obtener el gestor de proyectos vinculado
@@ -415,6 +420,68 @@ public class GestionEmpleados {
     // Validar texto vacio
     private boolean textoValido(String texto) {
         return texto != null && !texto.trim().isEmpty();
+    }
+
+    // Verificar si hay ingenieros asignados a un proyecto
+    @Override
+    public boolean tieneIngenierosAsignados(String codigoProyecto) {
+
+        if (!textoValido(codigoProyecto)) {
+            return false;
+        }
+
+        for (int i = 0; i < cantidad; i++) {
+
+            if (empleados[i] instanceof IngenieroResidente) {
+
+                IngenieroResidente ingeniero =
+                        (IngenieroResidente) empleados[i];
+
+                String codigoAsignado =
+                        ingeniero.getCodigoProyectoCargo();
+
+                if (textoValido(codigoAsignado)
+                        && codigoAsignado.trim().equalsIgnoreCase(
+                                codigoProyecto.trim())) {
+
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    // Actualizar el codigo del proyecto en los ingenieros asignados
+    @Override
+    public void actualizarCodigoProyectoIngenieros(
+            String codigoAnterior,
+            String nuevoCodigo) {
+
+        if (!textoValido(codigoAnterior)
+                || !textoValido(nuevoCodigo)) {
+            return;
+        }
+
+        for (int i = 0; i < cantidad; i++) {
+
+            if (empleados[i] instanceof IngenieroResidente) {
+
+                IngenieroResidente ingeniero =
+                        (IngenieroResidente) empleados[i];
+
+                String codigoAsignado =
+                        ingeniero.getCodigoProyectoCargo();
+
+                if (textoValido(codigoAsignado)
+                        && codigoAsignado.trim().equalsIgnoreCase(
+                                codigoAnterior.trim())) {
+
+                    ingeniero.setCodigoProyectoCargo(
+                            nuevoCodigo.trim());
+                }
+            }
+        }
     }
 
     // Obtener cantidad de empleados registrados

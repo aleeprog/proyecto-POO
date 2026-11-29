@@ -16,6 +16,8 @@ public class GestionProyectos {
     private int cantidadProyectos;
     private int cantidadUnidades;
 
+    private IntegridadAsignacionIngenieros integridadAsignacionIngenieros;
+
     private static final int CAPACIDAD_MAXIMA = 100;
 
     // Constructor
@@ -26,6 +28,25 @@ public class GestionProyectos {
 
         cantidadProyectos = 0;
         cantidadUnidades = 0;
+        integridadAsignacionIngenieros = null;
+    }
+
+    // Vincular el control de asignaciones de ingenieros
+    public void vincularIntegridadAsignacionIngenieros(
+            IntegridadAsignacionIngenieros integridad) {
+
+        if (integridad == null) {
+            return;
+        }
+
+        if (integridadAsignacionIngenieros != null
+                && integridadAsignacionIngenieros != integridad) {
+
+            throw new IllegalArgumentException(
+                    "La gestion de proyectos ya esta vinculada a otra gestion de empleados.");
+        }
+
+        integridadAsignacionIngenieros = integridad;
     }
 
     // Registrar proyecto
@@ -119,6 +140,8 @@ public class GestionProyectos {
             return "No se puede reducir la cantidad de torres o pisos porque existen unidades fuera de los nuevos limites.";
         }
 
+        String codigoAnterior = proyecto.getCodigo();
+
         proyecto.setCodigo(nuevoCodigo.trim());
         proyecto.setNombreCondominio(
                 nuevoNombreCondominio.trim());
@@ -127,6 +150,15 @@ public class GestionProyectos {
         proyecto.setCantidadTorres(nuevaCantidadTorres);
         proyecto.setCantidadPisos(nuevaCantidadPisos);
         proyecto.setFechaEstimadaEntrega(nuevaFechaEntrega);
+
+        if (integridadAsignacionIngenieros != null
+                && !codigoAnterior.equals(nuevoCodigo.trim())) {
+
+            integridadAsignacionIngenieros
+                    .actualizarCodigoProyectoIngenieros(
+                            codigoAnterior,
+                            nuevoCodigo.trim());
+        }
 
         return "Proyecto modificado correctamente.";
     }
@@ -142,6 +174,13 @@ public class GestionProyectos {
 
         if (tieneUnidades(proyecto.getCodigo())) {
             return "No se puede eliminar el proyecto porque tiene unidades registradas.";
+        }
+
+        if (integridadAsignacionIngenieros != null
+                && integridadAsignacionIngenieros.tieneIngenierosAsignados(
+                        proyecto.getCodigo())) {
+
+            return "No se puede eliminar el proyecto porque tiene ingenieros residentes asignados.";
         }
 
         int posicion = -1;

@@ -1,9 +1,14 @@
-
 package gestion.empleados;
 
 import gestion.proyectos.GestionProyectos;
+import modelo.empleados.Administrador;
+import modelo.empleados.AsesorInmobiliario;
 import modelo.empleados.Empleado;
+import modelo.empleados.IngenieroResidente;
 import modelo.proyectos.Proyecto;
+import modelo.unidades.Duplex;
+import modelo.unidades.Flat;
+import modelo.unidades.Penthouse;
 import modelo.unidades.UnidadInmobiliaria;
 
 public class SesionEmpleado {
@@ -67,9 +72,9 @@ public class SesionEmpleado {
         empleadoActual = null;
     }
 
-    // Obtener empleado autenticado
+    // Obtener una copia del empleado autenticado sin exponer su contrasena
     public Empleado getEmpleadoActual() {
-        return empleadoActual;
+        return copiarEmpleado(empleadoActual, false);
     }
 
     // Verificar si existe una sesion activa
@@ -122,14 +127,19 @@ public class SesionEmpleado {
         return resultado;
     }
 
-    // Registrar empleado
+    // Registrar empleado usando una copia para evitar referencias externas
     public String registrarEmpleado(Empleado empleado) {
 
         if (!puedeGestionarEmpleados()) {
             return "Acceso denegado. Solo el administrador puede gestionar empleados.";
         }
 
-        return gestionEmpleados.registrarEmpleado(empleado);
+        if (gestionEmpleados == null) {
+            return "La gestion de empleados no esta disponible.";
+        }
+
+        return gestionEmpleados.registrarEmpleado(
+                copiarEmpleado(empleado, true));
     }
 
     // Modificar empleado
@@ -143,6 +153,10 @@ public class SesionEmpleado {
 
         if (!puedeGestionarEmpleados()) {
             return "Acceso denegado. Solo el administrador puede gestionar empleados.";
+        }
+
+        if (gestionEmpleados == null) {
+            return "La gestion de empleados no esta disponible.";
         }
 
         return gestionEmpleados.modificarEmpleado(
@@ -164,6 +178,10 @@ public class SesionEmpleado {
             return "Acceso denegado. Solo el administrador puede gestionar empleados.";
         }
 
+        if (gestionEmpleados == null) {
+            return "La gestion de empleados no esta disponible.";
+        }
+
         return gestionEmpleados.modificarDatosIngeniero(
                 dni,
                 nuevoNumeroCIP,
@@ -175,6 +193,10 @@ public class SesionEmpleado {
 
         if (!puedeGestionarEmpleados()) {
             return "Acceso denegado. Solo el administrador puede gestionar empleados.";
+        }
+
+        if (gestionEmpleados == null) {
+            return "La gestion de empleados no esta disponible.";
         }
 
         Empleado empleadoAEliminar =
@@ -193,24 +215,26 @@ public class SesionEmpleado {
         return resultado;
     }
 
-    // Buscar empleado
+    // Buscar empleado y devolver una copia sin contrasena
     public Empleado buscarEmpleado(String dni) {
 
-        if (!puedeGestionarEmpleados()) {
+        if (!puedeGestionarEmpleados() || gestionEmpleados == null) {
             return null;
         }
 
-        return gestionEmpleados.buscarEmpleado(dni);
+        return copiarEmpleado(
+                gestionEmpleados.buscarEmpleado(dni), false);
     }
 
-    // Listar empleados
+    // Listar empleados mediante copias sin contrasenas
     public Empleado[] listarEmpleados() {
 
-        if (!puedeGestionarEmpleados()) {
+        if (!puedeGestionarEmpleados() || gestionEmpleados == null) {
             return new Empleado[0];
         }
 
-        return gestionEmpleados.listarEmpleados();
+        return copiarEmpleados(
+                gestionEmpleados.listarEmpleados());
     }
 
     // Verificar permiso para modificar proyectos
@@ -274,7 +298,7 @@ public class SesionEmpleado {
         return null;
     }
 
-    // Registrar proyecto
+    // Registrar proyecto usando una copia para evitar referencias externas
     public String registrarProyecto(Proyecto proyecto) {
 
         String error = validarAccesoProyectos();
@@ -283,7 +307,8 @@ public class SesionEmpleado {
             return error;
         }
 
-        return gestionProyectos.registrarProyecto(proyecto);
+        return gestionProyectos.registrarProyecto(
+                copiarProyecto(proyecto));
     }
 
     // Modificar proyecto
@@ -326,7 +351,7 @@ public class SesionEmpleado {
         return gestionProyectos.eliminarProyecto(codigo);
     }
 
-    // Registrar unidad inmobiliaria
+    // Registrar unidad usando una copia para evitar referencias externas
     public String registrarUnidad(UnidadInmobiliaria unidad) {
 
         String error = validarAccesoUnidades();
@@ -335,7 +360,8 @@ public class SesionEmpleado {
             return error;
         }
 
-        return gestionProyectos.registrarUnidad(unidad);
+        return gestionProyectos.registrarUnidad(
+                copiarUnidad(unidad));
     }
 
     // Modificar unidad inmobiliaria
@@ -426,27 +452,29 @@ public class SesionEmpleado {
                 codigoUnidad);
     }
 
-    // Buscar proyecto
+    // Buscar proyecto y devolver una copia independiente
     public Proyecto buscarProyecto(String codigo) {
 
         if (!estaAutenticado() || gestionProyectos == null) {
             return null;
         }
 
-        return gestionProyectos.buscarProyecto(codigo);
+        return copiarProyecto(
+                gestionProyectos.buscarProyecto(codigo));
     }
 
-    // Listar proyectos
+    // Listar proyectos mediante copias independientes
     public Proyecto[] listarProyectos() {
 
         if (!estaAutenticado() || gestionProyectos == null) {
             return new Proyecto[0];
         }
 
-        return gestionProyectos.listarProyectos();
+        return copiarProyectos(
+                gestionProyectos.listarProyectos());
     }
 
-    // Buscar unidad
+    // Buscar unidad y devolver una copia independiente
     public UnidadInmobiliaria buscarUnidad(
             String codigoProyecto,
             String codigoUnidad) {
@@ -455,12 +483,13 @@ public class SesionEmpleado {
             return null;
         }
 
-        return gestionProyectos.buscarUnidad(
-                codigoProyecto,
-                codigoUnidad);
+        return copiarUnidad(
+                gestionProyectos.buscarUnidad(
+                        codigoProyecto,
+                        codigoUnidad));
     }
 
-    // Listar unidades de un proyecto
+    // Listar unidades de un proyecto mediante copias independientes
     public UnidadInmobiliaria[] listarUnidadesPorProyecto(
             String codigoProyecto) {
 
@@ -468,18 +497,20 @@ public class SesionEmpleado {
             return new UnidadInmobiliaria[0];
         }
 
-        return gestionProyectos.listarUnidadesPorProyecto(
-                codigoProyecto);
+        return copiarUnidades(
+                gestionProyectos.listarUnidadesPorProyecto(
+                        codigoProyecto));
     }
 
-    // Listar todas las unidades
+    // Listar todas las unidades mediante copias independientes
     public UnidadInmobiliaria[] listarUnidades() {
 
         if (!estaAutenticado() || gestionProyectos == null) {
             return new UnidadInmobiliaria[0];
         }
 
-        return gestionProyectos.listarUnidades();
+        return copiarUnidades(
+                gestionProyectos.listarUnidades());
     }
 
     // Verificar permiso para gestionar adicionales
@@ -529,5 +560,173 @@ public class SesionEmpleado {
         return estaAutenticado()
                 && controlAcceso.puedeRegistrarObservacionesPostventa(
                         empleadoActual);
+    }
+
+    // Crear copia de un empleado
+    private Empleado copiarEmpleado(
+            Empleado empleado, boolean incluirContrasena) {
+
+        if (empleado == null) {
+            return null;
+        }
+
+        String contrasena = incluirContrasena
+                ? empleado.getContrasena() : null;
+
+        if (empleado instanceof Administrador) {
+            return new Administrador(
+                    empleado.getDni(),
+                    empleado.getNombres(),
+                    empleado.getApellidos(),
+                    empleado.getUsuario(),
+                    contrasena);
+        }
+
+        if (empleado instanceof AsesorInmobiliario) {
+            return new AsesorInmobiliario(
+                    empleado.getDni(),
+                    empleado.getNombres(),
+                    empleado.getApellidos(),
+                    empleado.getUsuario(),
+                    contrasena);
+        }
+
+        if (empleado instanceof IngenieroResidente) {
+
+            IngenieroResidente ingeniero =
+                    (IngenieroResidente) empleado;
+
+            return new IngenieroResidente(
+                    empleado.getDni(),
+                    empleado.getNombres(),
+                    empleado.getApellidos(),
+                    empleado.getUsuario(),
+                    contrasena,
+                    ingeniero.getNumeroCIP(),
+                    ingeniero.getCodigoProyectoCargo());
+        }
+
+        return null;
+    }
+
+    // Crear copia de un proyecto
+    private Proyecto copiarProyecto(Proyecto proyecto) {
+
+        if (proyecto == null) {
+            return null;
+        }
+
+        return new Proyecto(
+                proyecto.getCodigo(),
+                proyecto.getNombreCondominio(),
+                proyecto.getDireccion(),
+                proyecto.getDistrito(),
+                proyecto.getCantidadTorres(),
+                proyecto.getCantidadPisos(),
+                proyecto.getFechaEstimadaEntrega());
+    }
+
+    // Crear copia de una unidad inmobiliaria
+    private UnidadInmobiliaria copiarUnidad(
+            UnidadInmobiliaria unidad) {
+
+        if (unidad == null) {
+            return null;
+        }
+
+        Proyecto proyecto = copiarProyecto(
+                unidad.getProyecto());
+
+        if (unidad instanceof Flat) {
+
+            Flat flat = (Flat) unidad;
+
+            return new Flat(
+                    flat.getCodigo(),
+                    proyecto,
+                    flat.getTorre(),
+                    flat.getPiso(),
+                    flat.getAreaTechada(),
+                    flat.getAreaLibre(),
+                    flat.getNumeroDormitorios(),
+                    flat.getVista(),
+                    flat.getPrecioBasePorMetroCuadrado(),
+                    flat.getEstado(),
+                    flat.getRecargoPorPiso());
+        }
+
+        if (unidad instanceof Duplex) {
+
+            return new Duplex(
+                    unidad.getCodigo(),
+                    proyecto,
+                    unidad.getTorre(),
+                    unidad.getPiso(),
+                    unidad.getAreaTechada(),
+                    unidad.getAreaLibre(),
+                    unidad.getNumeroDormitorios(),
+                    unidad.getVista(),
+                    unidad.getPrecioBasePorMetroCuadrado(),
+                    unidad.getEstado());
+        }
+
+        if (unidad instanceof Penthouse) {
+
+            Penthouse penthouse = (Penthouse) unidad;
+
+            return new Penthouse(
+                    penthouse.getCodigo(),
+                    proyecto,
+                    penthouse.getTorre(),
+                    penthouse.getPiso(),
+                    penthouse.getAreaTechada(),
+                    penthouse.getAreaLibre(),
+                    penthouse.getNumeroDormitorios(),
+                    penthouse.getVista(),
+                    penthouse.getPrecioBasePorMetroCuadrado(),
+                    penthouse.getEstado(),
+                    penthouse.getRecargoPorVista(),
+                    penthouse.getRecargoPorAzoteaPrivada());
+        }
+
+        return null;
+    }
+
+    // Copiar una lista de empleados
+    private Empleado[] copiarEmpleados(Empleado[] originales) {
+
+        Empleado[] copias = new Empleado[originales.length];
+
+        for (int i = 0; i < originales.length; i++) {
+            copias[i] = copiarEmpleado(originales[i], false);
+        }
+
+        return copias;
+    }
+
+    // Copiar una lista de proyectos
+    private Proyecto[] copiarProyectos(Proyecto[] originales) {
+
+        Proyecto[] copias = new Proyecto[originales.length];
+
+        for (int i = 0; i < originales.length; i++) {
+            copias[i] = copiarProyecto(originales[i]);
+        }
+
+        return copias;
+    }
+
+    // Copiar una lista de unidades
+    private UnidadInmobiliaria[] copiarUnidades(
+            UnidadInmobiliaria[] originales) {
+
+        UnidadInmobiliaria[] copias =
+                new UnidadInmobiliaria[originales.length];
+
+        for (int i = 0; i < originales.length; i++) {
+            copias[i] = copiarUnidad(originales[i]);
+        }
+
+        return copias;
     }
 }
