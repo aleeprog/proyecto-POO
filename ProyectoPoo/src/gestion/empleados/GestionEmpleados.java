@@ -1,3 +1,4 @@
+
 package gestion.empleados;
 
 import modelo.empleados.Empleado;
@@ -45,8 +46,7 @@ public class GestionEmpleados {
 
         return "Empleado registrado correctamente.";
     }
-    
-    
+
     // Buscar empleado por DNI
     public Empleado buscarEmpleado(String dni) {
 
@@ -63,8 +63,8 @@ public class GestionEmpleados {
 
         return null;
     }
-    
-    // Modificar datos de un empleado
+
+    // Modificar datos generales de un empleado
     public String modificarEmpleado(String dniActual,
                                     String nuevoDni,
                                     String nuevosNombres,
@@ -83,16 +83,19 @@ public class GestionEmpleados {
                 || !textoValido(nuevosApellidos)
                 || !textoValido(nuevoUsuario)
                 || !textoValido(nuevaContrasena)) {
+
             return "Todos los campos son obligatorios.";
         }
 
         if (!empleado.getDni().equals(nuevoDni.trim())
                 && existeDNI(nuevoDni)) {
+
             return "El nuevo DNI ya esta registrado.";
         }
 
         if (!empleado.getUsuario().equalsIgnoreCase(nuevoUsuario.trim())
                 && existeUsuario(nuevoUsuario)) {
+
             return "El nuevo usuario ya esta registrado.";
         }
 
@@ -104,7 +107,7 @@ public class GestionEmpleados {
 
         return "Empleado modificado correctamente.";
     }
-    
+
     // Modificar datos particulares del ingeniero residente
     public String modificarDatosIngeniero(String dni,
                                           String nuevoNumeroCIP,
@@ -122,10 +125,12 @@ public class GestionEmpleados {
 
         if (!textoValido(nuevoNumeroCIP)
                 || !textoValido(nuevoCodigoProyecto)) {
+
             return "Todos los campos son obligatorios.";
         }
 
-        IngenieroResidente ingeniero = (IngenieroResidente) empleado;
+        IngenieroResidente ingeniero =
+                (IngenieroResidente) empleado;
 
         ingeniero.setNumeroCIP(nuevoNumeroCIP.trim());
         ingeniero.setCodigoProyectoCargo(nuevoCodigoProyecto.trim());
@@ -133,7 +138,6 @@ public class GestionEmpleados {
         return "Datos del ingeniero modificados correctamente.";
     }
 
-    
     // Eliminar empleado por DNI
     public String eliminarEmpleado(String dni) {
 
@@ -143,7 +147,7 @@ public class GestionEmpleados {
 
         int posicion = -1;
 
-        // Buscar la posicion del empleado
+        // Buscar posicion del empleado
         for (int i = 0; i < cantidad; i++) {
 
             if (empleados[i].getDni().trim().equals(dni.trim())) {
@@ -161,13 +165,13 @@ public class GestionEmpleados {
             empleados[i] = empleados[i + 1];
         }
 
-        // Liberar la ultima posicion
+        // Liberar ultima posicion
         empleados[cantidad - 1] = null;
         cantidad--;
 
         return "Empleado eliminado correctamente.";
     }
-    
+
     // Listar todos los empleados registrados
     public Empleado[] listarEmpleados() {
 
@@ -180,7 +184,6 @@ public class GestionEmpleados {
         return lista;
     }
 
-
     // Validar DNI duplicado
     public boolean existeDNI(String dni) {
 
@@ -189,6 +192,7 @@ public class GestionEmpleados {
         }
 
         for (int i = 0; i < cantidad; i++) {
+
             if (empleados[i].getDni().trim().equals(dni.trim())) {
                 return true;
             }
@@ -205,8 +209,10 @@ public class GestionEmpleados {
         }
 
         for (int i = 0; i < cantidad; i++) {
+
             if (empleados[i].getUsuario().trim()
                     .equalsIgnoreCase(usuario.trim())) {
+
                 return true;
             }
         }
@@ -217,11 +223,29 @@ public class GestionEmpleados {
     // Validar campos obligatorios
     private boolean datosObligatoriosCompletos(Empleado empleado) {
 
-        return textoValido(empleado.getDni())
+        // Validar datos generales
+        boolean datosBase = textoValido(empleado.getDni())
                 && textoValido(empleado.getNombres())
                 && textoValido(empleado.getApellidos())
                 && textoValido(empleado.getUsuario())
                 && textoValido(empleado.getContrasena());
+
+        if (!datosBase) {
+            return false;
+        }
+
+        // Validar datos exclusivos del ingeniero residente
+        if (empleado instanceof IngenieroResidente) {
+
+            IngenieroResidente ingeniero =
+                    (IngenieroResidente) empleado;
+
+            return textoValido(ingeniero.getNumeroCIP())
+                    && textoValido(
+                            ingeniero.getCodigoProyectoCargo());
+        }
+
+        return true;
     }
 
     // Validar texto vacio
