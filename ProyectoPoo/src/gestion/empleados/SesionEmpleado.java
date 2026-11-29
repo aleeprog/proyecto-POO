@@ -72,7 +72,7 @@ public class SesionEmpleado {
                 && controlAcceso.puedeGestionarEmpleados(
                         empleadoActual);
     }
-    
+
     // Modificar rol de un empleado
     public String modificarRolEmpleado(
             String dni,
@@ -103,14 +103,13 @@ public class SesionEmpleado {
 
         if (resultado.equals(
                 "Rol del empleado modificado correctamente.")
-                && empleadoActual.getDni().equals(dni.trim())) {
+                && empleadoActual == empleado) {
 
             empleadoActual = gestionEmpleados.buscarEmpleado(dni);
         }
 
         return resultado;
     }
-
 
     // Registrar empleado
     public String registrarEmpleado(Empleado empleado) {
@@ -167,7 +166,20 @@ public class SesionEmpleado {
             return "Acceso denegado. Solo el administrador puede gestionar empleados.";
         }
 
-        return gestionEmpleados.eliminarEmpleado(dni);
+        Empleado empleadoAEliminar =
+                gestionEmpleados.buscarEmpleado(dni);
+
+        String resultado =
+                gestionEmpleados.eliminarEmpleado(dni);
+
+        if (resultado.equals(
+                "Empleado eliminado correctamente.")
+                && empleadoActual == empleadoAEliminar) {
+
+            cerrarSesion();
+        }
+
+        return resultado;
     }
 
     // Buscar empleado

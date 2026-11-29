@@ -1,8 +1,10 @@
+
 package gestion.proyectos;
 
 import modelo.proyectos.Proyecto;
 import modelo.unidades.UnidadInmobiliaria;
 import modelo.unidades.Flat;
+import modelo.unidades.Duplex;
 import modelo.unidades.Penthouse;
 
 public class GestionProyectos {
@@ -111,6 +113,12 @@ public class GestionProyectos {
             return "El nuevo codigo ya esta registrado.";
         }
 
+        if (!unidadesDentroDeLimites(
+                proyecto, nuevaCantidadTorres, nuevaCantidadPisos)) {
+
+            return "No se puede reducir la cantidad de torres o pisos porque existen unidades fuera de los nuevos limites.";
+        }
+
         proyecto.setCodigo(nuevoCodigo.trim());
         proyecto.setNombreCondominio(
                 nuevoNombreCondominio.trim());
@@ -212,6 +220,9 @@ public class GestionProyectos {
         }
 
         unidad.setProyecto(proyecto);
+        unidad.setCodigo(unidad.getCodigo().trim());
+        unidad.setVista(unidad.getVista().trim());
+        unidad.setEstado(unidad.getEstado().trim());
 
         unidades[cantidadUnidades] = unidad;
         cantidadUnidades++;
@@ -234,10 +245,13 @@ public class GestionProyectos {
 
             UnidadInmobiliaria unidad = unidades[i];
 
-            if (unidad.getProyecto().getCodigo()
-                    .equalsIgnoreCase(codigoProyecto.trim())
+            if (unidad.getProyecto() != null
+                    && unidad.getProyecto().getCodigo() != null
+                    && unidad.getCodigo() != null
+                    && unidad.getProyecto().getCodigo()
+                            .equalsIgnoreCase(codigoProyecto.trim())
                     && unidad.getCodigo().trim()
-                    .equalsIgnoreCase(codigoUnidad.trim())) {
+                            .equalsIgnoreCase(codigoUnidad.trim())) {
 
                 return unidad;
             }
@@ -278,10 +292,13 @@ public class GestionProyectos {
                 || nuevaTorre > proyecto.getCantidadTorres()
                 || nuevoPiso <= 0
                 || nuevoPiso > proyecto.getCantidadPisos()
+                || !Double.isFinite(nuevaAreaTechada)
                 || nuevaAreaTechada <= 0
+                || !Double.isFinite(nuevaAreaLibre)
                 || nuevaAreaLibre < 0
                 || nuevosDormitorios < 0
                 || !vistaValida(nuevaVista)
+                || !Double.isFinite(nuevoPrecioBase)
                 || nuevoPrecioBase <= 0
                 || !estadoValido(nuevoEstado)) {
 
@@ -326,8 +343,10 @@ public class GestionProyectos {
             return "La unidad no es de tipo Flat.";
         }
 
-        if (nuevoRecargo < 0) {
-            return "El recargo no puede ser negativo.";
+        if (!Double.isFinite(nuevoRecargo)
+                || nuevoRecargo < 0) {
+
+            return "El recargo debe ser un valor valido y no negativo.";
         }
 
         Flat flat = (Flat) unidad;
@@ -354,10 +373,12 @@ public class GestionProyectos {
             return "La unidad no es de tipo Penthouse.";
         }
 
-        if (nuevoRecargoVista < 0
+        if (!Double.isFinite(nuevoRecargoVista)
+                || !Double.isFinite(nuevoRecargoAzotea)
+                || nuevoRecargoVista < 0
                 || nuevoRecargoAzotea < 0) {
 
-            return "Los recargos no pueden ser negativos.";
+            return "Los recargos deben ser valores validos y no negativos.";
         }
 
         Penthouse penthouse = (Penthouse) unidad;
@@ -416,8 +437,10 @@ public class GestionProyectos {
 
         for (int i = 0; i < cantidadUnidades; i++) {
 
-            if (unidades[i].getProyecto().getCodigo()
-                    .equalsIgnoreCase(codigoProyecto.trim())) {
+            if (unidades[i].getProyecto() != null
+                    && unidades[i].getProyecto().getCodigo() != null
+                    && unidades[i].getProyecto().getCodigo()
+                            .equalsIgnoreCase(codigoProyecto.trim())) {
 
                 contador++;
             }
@@ -430,8 +453,10 @@ public class GestionProyectos {
 
         for (int i = 0; i < cantidadUnidades; i++) {
 
-            if (unidades[i].getProyecto().getCodigo()
-                    .equalsIgnoreCase(codigoProyecto.trim())) {
+            if (unidades[i].getProyecto() != null
+                    && unidades[i].getProyecto().getCodigo() != null
+                    && unidades[i].getProyecto().getCodigo()
+                            .equalsIgnoreCase(codigoProyecto.trim())) {
 
                 lista[posicion] = unidades[i];
                 posicion++;
@@ -484,15 +509,27 @@ public class GestionProyectos {
     private boolean datosUnidadValidos(
             UnidadInmobiliaria unidad) {
 
+        boolean tipoValido = unidad instanceof Flat
+                || unidad instanceof Duplex
+                || unidad instanceof Penthouse;
+
+        if (!tipoValido) {
+            return false;
+        }
+
         if (!textoValido(unidad.getCodigo())
                 || unidad.getProyecto() == null
                 || !textoValido(unidad.getProyecto().getCodigo())
                 || unidad.getTorre() <= 0
                 || unidad.getPiso() <= 0
+                || !Double.isFinite(unidad.getAreaTechada())
                 || unidad.getAreaTechada() <= 0
+                || !Double.isFinite(unidad.getAreaLibre())
                 || unidad.getAreaLibre() < 0
                 || unidad.getNumeroDormitorios() < 0
                 || !vistaValida(unidad.getVista())
+                || !Double.isFinite(
+                        unidad.getPrecioBasePorMetroCuadrado())
                 || unidad.getPrecioBasePorMetroCuadrado() <= 0
                 || !estadoValido(unidad.getEstado())
                 || !textoValido(unidad.getTipo())) {
@@ -504,7 +541,9 @@ public class GestionProyectos {
 
             Flat flat = (Flat) unidad;
 
-            if (flat.getRecargoPorPiso() < 0) {
+            if (!Double.isFinite(flat.getRecargoPorPiso())
+                    || flat.getRecargoPorPiso() < 0) {
+
                 return false;
             }
         }
@@ -513,7 +552,10 @@ public class GestionProyectos {
 
             Penthouse penthouse = (Penthouse) unidad;
 
-            if (penthouse.getRecargoPorVista() < 0
+            if (!Double.isFinite(penthouse.getRecargoPorVista())
+                    || !Double.isFinite(
+                            penthouse.getRecargoPorAzoteaPrivada())
+                    || penthouse.getRecargoPorVista() < 0
                     || penthouse.getRecargoPorAzoteaPrivada() < 0) {
 
                 return false;
@@ -547,13 +589,38 @@ public class GestionProyectos {
                         UnidadInmobiliaria.ENTREGADA));
     }
 
+    // Verificar que las unidades respeten los nuevos limites del proyecto
+    private boolean unidadesDentroDeLimites(
+            Proyecto proyecto,
+            int nuevaCantidadTorres,
+            int nuevaCantidadPisos) {
+
+        for (int i = 0; i < cantidadUnidades; i++) {
+
+            UnidadInmobiliaria unidad = unidades[i];
+
+            if (unidad.getProyecto() == proyecto) {
+
+                if (unidad.getTorre() > nuevaCantidadTorres
+                        || unidad.getPiso() > nuevaCantidadPisos) {
+
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
     // Verificar si un proyecto tiene unidades
     private boolean tieneUnidades(String codigoProyecto) {
 
         for (int i = 0; i < cantidadUnidades; i++) {
 
-            if (unidades[i].getProyecto().getCodigo()
-                    .equalsIgnoreCase(codigoProyecto)) {
+            if (unidades[i].getProyecto() != null
+                    && unidades[i].getProyecto().getCodigo() != null
+                    && unidades[i].getProyecto().getCodigo()
+                            .equalsIgnoreCase(codigoProyecto)) {
 
                 return true;
             }

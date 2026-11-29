@@ -1,8 +1,10 @@
+
 package modelo.unidades;
 
 import modelo.proyectos.Proyecto;
 
-public abstract class UnidadInmobiliaria {
+public abstract class UnidadInmobiliaria
+        implements CalculablePrecio {
 
     // Constantes para las vistas
     public static final String VISTA_EXTERIOR = "Exterior";
@@ -159,7 +161,8 @@ public abstract class UnidadInmobiliaria {
         return areaLibre * precioBasePorMetroCuadrado * porcentaje;
     }
 
-    // Metodo abstracto para calcular el precio
+    // Implementar contrato de calculo de precio
+    @Override
     public abstract double calcularPrecio();
 
     // Obtener tipo de unidad

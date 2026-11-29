@@ -4,6 +4,7 @@ package sistema;
 import gestion.proyectos.GestionProyectos;
 import modelo.proyectos.Proyecto;
 import modelo.unidades.UnidadInmobiliaria;
+import modelo.unidades.CalculablePrecio;
 import modelo.unidades.Flat;
 import modelo.unidades.Duplex;
 import modelo.unidades.Penthouse;
@@ -86,6 +87,31 @@ public class PruebaGestionProyectos {
                     unidad.getTipo()
                     + " - "
                     + unidad.getCodigo()
+                    + " - Precio: S/ "
+                    + unidad.calcularPrecio()
+            );
+        }
+
+        System.out.println("\n=== CALCULO MEDIANTE INTERFAZ ===");
+
+        CalculablePrecio[] unidadesCalculables = {
+            flat,
+            duplex,
+            penthouse
+        };
+
+        String[] tipos = {
+            "Flat",
+            "Duplex",
+            "Penthouse"
+        };
+
+        for (int i = 0; i < unidadesCalculables.length; i++) {
+
+            CalculablePrecio unidad = unidadesCalculables[i];
+
+            System.out.println(
+                    tipos[i]
                     + " - Precio: S/ "
                     + unidad.calcularPrecio()
             );
