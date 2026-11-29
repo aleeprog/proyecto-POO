@@ -2,6 +2,8 @@
 package gestion.empleados;
 
 import modelo.empleados.Empleado;
+import modelo.empleados.Administrador;
+import modelo.empleados.AsesorInmobiliario;
 import modelo.empleados.IngenieroResidente;
 
 public class GestionEmpleados {
@@ -65,12 +67,13 @@ public class GestionEmpleados {
     }
 
     // Modificar datos generales de un empleado
-    public String modificarEmpleado(String dniActual,
-                                    String nuevoDni,
-                                    String nuevosNombres,
-                                    String nuevosApellidos,
-                                    String nuevoUsuario,
-                                    String nuevaContrasena) {
+    public String modificarEmpleado(
+            String dniActual,
+            String nuevoDni,
+            String nuevosNombres,
+            String nuevosApellidos,
+            String nuevoUsuario,
+            String nuevaContrasena) {
 
         Empleado empleado = buscarEmpleado(dniActual);
 
@@ -108,10 +111,83 @@ public class GestionEmpleados {
         return "Empleado modificado correctamente.";
     }
 
+    // Modificar rol del empleado
+    public String modificarRolEmpleado(
+            String dni,
+            String nuevoRol,
+            String nuevoNumeroCIP,
+            String nuevoCodigoProyecto) {
+
+        Empleado empleado = buscarEmpleado(dni);
+
+        if (empleado == null) {
+            return "No se encontro el empleado.";
+        }
+
+        if (!textoValido(nuevoRol)) {
+            return "Debe seleccionar un rol valido.";
+        }
+
+        Empleado empleadoActualizado;
+
+        if (nuevoRol.trim().equalsIgnoreCase("Administrador")) {
+
+            empleadoActualizado = new Administrador(
+                    empleado.getDni(),
+                    empleado.getNombres(),
+                    empleado.getApellidos(),
+                    empleado.getUsuario(),
+                    empleado.getContrasena());
+
+        } else if (nuevoRol.trim().equalsIgnoreCase(
+                "Asesor Inmobiliario")) {
+
+            empleadoActualizado = new AsesorInmobiliario(
+                    empleado.getDni(),
+                    empleado.getNombres(),
+                    empleado.getApellidos(),
+                    empleado.getUsuario(),
+                    empleado.getContrasena());
+
+        } else if (nuevoRol.trim().equalsIgnoreCase(
+                "Ingeniero Residente")) {
+
+            if (!textoValido(nuevoNumeroCIP)
+                    || !textoValido(nuevoCodigoProyecto)) {
+
+                return "El CIP y el proyecto son obligatorios para el ingeniero residente.";
+            }
+
+            empleadoActualizado = new IngenieroResidente(
+                    empleado.getDni(),
+                    empleado.getNombres(),
+                    empleado.getApellidos(),
+                    empleado.getUsuario(),
+                    empleado.getContrasena(),
+                    nuevoNumeroCIP.trim(),
+                    nuevoCodigoProyecto.trim());
+
+        } else {
+            return "El rol seleccionado no es valido.";
+        }
+
+        // Reemplazar el empleado conservando su posicion
+        for (int i = 0; i < cantidad; i++) {
+
+            if (empleados[i] == empleado) {
+                empleados[i] = empleadoActualizado;
+                return "Rol del empleado modificado correctamente.";
+            }
+        }
+
+        return "No se pudo modificar el rol del empleado.";
+    }
+
     // Modificar datos particulares del ingeniero residente
-    public String modificarDatosIngeniero(String dni,
-                                          String nuevoNumeroCIP,
-                                          String nuevoCodigoProyecto) {
+    public String modificarDatosIngeniero(
+            String dni,
+            String nuevoNumeroCIP,
+            String nuevoCodigoProyecto) {
 
         Empleado empleado = buscarEmpleado(dni);
 
@@ -147,7 +223,6 @@ public class GestionEmpleados {
 
         int posicion = -1;
 
-        // Buscar posicion del empleado
         for (int i = 0; i < cantidad; i++) {
 
             if (empleados[i].getDni().trim().equals(dni.trim())) {
@@ -160,12 +235,10 @@ public class GestionEmpleados {
             return "No se encontro el empleado.";
         }
 
-        // Desplazar los elementos del arreglo
         for (int i = posicion; i < cantidad - 1; i++) {
             empleados[i] = empleados[i + 1];
         }
 
-        // Liberar ultima posicion
         empleados[cantidad - 1] = null;
         cantidad--;
 
@@ -223,7 +296,6 @@ public class GestionEmpleados {
     // Validar campos obligatorios
     private boolean datosObligatoriosCompletos(Empleado empleado) {
 
-        // Validar datos generales
         boolean datosBase = textoValido(empleado.getDni())
                 && textoValido(empleado.getNombres())
                 && textoValido(empleado.getApellidos())
@@ -234,7 +306,6 @@ public class GestionEmpleados {
             return false;
         }
 
-        // Validar datos exclusivos del ingeniero residente
         if (empleado instanceof IngenieroResidente) {
 
             IngenieroResidente ingeniero =
