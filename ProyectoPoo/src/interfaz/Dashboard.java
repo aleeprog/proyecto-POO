@@ -4,6 +4,9 @@ import gestion.empleados.SesionEmpleado;
 import modelo.empleados.Empleado;
 import modelo.empleados.IngenieroResidente;
 import interfaz.administrador.VentanaProyectos;
+import interfaz.administrador.VentanaUnidades;
+import interfaz.administrador.VentanaPrecios;
+import interfaz.administrador.VentanaPersonal;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -402,7 +405,11 @@ public class Dashboard extends JFrame {
 
             accesos.add(acceso(
                     "Unidades inmobiliarias",
-                    "Tipos, estados y calculo de precios."));
+                    "Registro, consulta y administracion de unidades."));
+
+            accesos.add(acceso(
+                    "Precios y recargos",
+                    "Actualizacion de precios base y recargos por tipo de unidad."));
 
             JPanel zonaAccesos = new JPanel(
                     new BorderLayout(0, 12));
@@ -546,31 +553,54 @@ public class Dashboard extends JFrame {
         return label;
     }
 
-    // Mostrar modulo de gestion de personal
+    // Abrir la ventana de gestion de personal RF01
     private void mostrarRF01() {
 
-        mostrarModulo(
-                "Gestion de personal",
-                "Este espacio se conectara con RF01 para registrar, buscar, "
-                + "modificar y eliminar empleados, administrar roles y mantener "
-                + "los datos CIP y proyecto de los ingenieros residentes.");
-    }
-    private void mostrarRF02(String modulo) {
+        VentanaPersonal ventana = new VentanaPersonal(
+                sesion,
+                () -> {
+                    dispose();
 
-    if ("Proyectos inmobiliarios".equals(modulo)) {
+                    if (sesion.estaAutenticado()) {
+                        new Dashboard(sesion).setVisible(true);
+                    } else {
+                        new interfaz.login.VentanaLogin(sesion).setVisible(true);
+                    }
+                });
 
-        VentanaProyectos ventana = new VentanaProyectos(sesion);
         ventana.setLocationRelativeTo(this);
         ventana.setVisible(true);
-
-        return;
     }
 
-    mostrarModulo(
-            modulo,
-            "Este espacio se conectara con RF02 para administrar proyectos, "
-            + "unidades inmobiliarias y sus calculos de precios.");
-}
+    // Abrir las ventanas de gestion de proyectos, unidades y precios
+    private void mostrarRF02(String modulo) {
+
+        if ("Proyectos inmobiliarios".equals(modulo)) {
+
+            VentanaProyectos ventana = new VentanaProyectos(sesion);
+            ventana.setLocationRelativeTo(this);
+            ventana.setVisible(true);
+
+            return;
+        }
+
+        if ("Unidades inmobiliarias".equals(modulo)) {
+
+            VentanaUnidades ventana = new VentanaUnidades(sesion);
+            ventana.setLocationRelativeTo(this);
+            ventana.setVisible(true);
+
+            return;
+        }
+
+        if ("Precios y recargos".equals(modulo)) {
+
+            VentanaPrecios ventana = new VentanaPrecios(sesion);
+            ventana.setLocationRelativeTo(this);
+            ventana.setVisible(true);
+        }
+    }
+
 
 
 

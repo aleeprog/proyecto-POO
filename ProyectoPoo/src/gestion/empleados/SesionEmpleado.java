@@ -446,6 +446,30 @@ public class SesionEmpleado {
                 nuevoRecargoAzotea);
     }
 
+    // Modificar el precio base y los recargos sin alterar los datos de la unidad
+    public String modificarPreciosUnidad(
+            String codigoProyecto,
+            String codigoUnidad,
+            double nuevoPrecioBase,
+            double nuevoRecargoFlat,
+            double nuevoRecargoVista,
+            double nuevoRecargoAzotea) {
+
+        String error = validarAccesoUnidades();
+
+        if (error != null) {
+            return error;
+        }
+
+        return gestionProyectos.modificarPreciosUnidad(
+                codigoProyecto,
+                codigoUnidad,
+                nuevoPrecioBase,
+                nuevoRecargoFlat,
+                nuevoRecargoVista,
+                nuevoRecargoAzotea);
+    }
+
     // Eliminar unidad inmobiliaria
     public String eliminarUnidad(
             String codigoProyecto,

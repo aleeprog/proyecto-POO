@@ -389,6 +389,64 @@ public class GestionProyectos {
         return "Recargos del Penthouse modificados correctamente.";
     }
 
+    // Actualiza el precio base y los recargos de una unidad en una sola operacion.
+    public String modificarPreciosUnidad(
+            String codigoProyecto,
+            String codigoUnidad,
+            double nuevoPrecioBase,
+            double nuevoRecargoFlat,
+            double nuevoRecargoVista,
+            double nuevoRecargoAzotea) {
+
+        UnidadInmobiliaria unidad = buscarUnidadInterna(
+                codigoProyecto, codigoUnidad);
+
+        if (unidad == null) {
+            return "No se encontro la unidad inmobiliaria.";
+        }
+
+        if (!Double.isFinite(nuevoPrecioBase)
+                || nuevoPrecioBase <= 0
+                || !Double.isFinite(nuevoRecargoFlat)
+                || !Double.isFinite(nuevoRecargoVista)
+                || !Double.isFinite(nuevoRecargoAzotea)
+                || nuevoRecargoFlat < 0
+                || nuevoRecargoVista < 0
+                || nuevoRecargoAzotea < 0) {
+            return "Los precios y recargos deben ser valores validos y no negativos.";
+        }
+
+        if (unidad instanceof Flat
+                && (nuevoRecargoVista != 0 || nuevoRecargoAzotea != 0)) {
+            return "El Flat solo admite recargo por piso.";
+        }
+
+        if (unidad instanceof Penthouse && nuevoRecargoFlat != 0) {
+            return "El Penthouse no admite recargo por piso.";
+        }
+
+        if (unidad instanceof Duplex
+                && (nuevoRecargoFlat != 0
+                || nuevoRecargoVista != 0
+                || nuevoRecargoAzotea != 0)) {
+            return "El Duplex no admite recargos adicionales.";
+        }
+
+        unidad.setPrecioBasePorMetroCuadrado(nuevoPrecioBase);
+
+        if (unidad instanceof Flat) {
+            ((Flat) unidad).setRecargoPorPiso(nuevoRecargoFlat);
+        }
+
+        if (unidad instanceof Penthouse) {
+            Penthouse penthouse = (Penthouse) unidad;
+            penthouse.setRecargoPorVista(nuevoRecargoVista);
+            penthouse.setRecargoPorAzoteaPrivada(nuevoRecargoAzotea);
+        }
+
+        return "Precios y recargos actualizados correctamente.";
+    }
+
     public String eliminarUnidad(String codigoProyecto, String codigoUnidad) {
 
         UnidadInmobiliaria unidad = buscarUnidadInterna(
