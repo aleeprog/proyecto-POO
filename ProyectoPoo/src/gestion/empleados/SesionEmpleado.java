@@ -547,6 +547,26 @@ public class SesionEmpleado {
                 gestionProyectos.listarUnidades());
     }
 
+    // Actualizar el estado de una unidad por una venta (separada, vendida, etc.)
+    public String cambiarEstadoUnidadPorVenta(
+            String codigoProyecto,
+            String codigoUnidad,
+            String nuevoEstado) {
+
+        if (gestionProyectos == null) {
+            return "No hay gestion de proyectos.";
+        }
+
+        if (!puedeGestionarVentas()
+                && !puedeGestionarPagos()
+                && !puedeRegistrarEntregaUnidades()) {
+            return "Acceso denegado. Su rol no puede cambiar el estado de unidades.";
+        }
+
+        return gestionProyectos.cambiarEstadoUnidad(
+                codigoProyecto, codigoUnidad, nuevoEstado);
+    }
+
     // Verificar permiso para gestionar adicionales
     public boolean puedeGestionarAdicionales() {
         return estaAutenticado()

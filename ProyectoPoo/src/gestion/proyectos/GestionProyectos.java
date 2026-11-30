@@ -279,6 +279,26 @@ public class GestionProyectos {
         return null;
     }
 
+    // Cambia solo el estado de una unidad. Lo usa el modulo de ventas (RF05, RF06).
+    public String cambiarEstadoUnidad(
+            String codigoProyecto, String codigoUnidad, String nuevoEstado) {
+
+        UnidadInmobiliaria unidad = buscarUnidadInterna(
+                codigoProyecto, codigoUnidad);
+
+        if (unidad == null) {
+            return "No se encontro la unidad inmobiliaria.";
+        }
+
+        if (!estadoValido(nuevoEstado)) {
+            return "El estado de la unidad no es valido.";
+        }
+
+        unidad.setEstado(nuevoEstado.trim());
+
+        return "Estado de la unidad actualizado.";
+    }
+
     // Modifica la unidad interna después de validar los nuevos datos.
     public String modificarUnidad(
             String codigoProyecto,
@@ -325,6 +345,21 @@ public class GestionProyectos {
         if (!unidad.getCodigo().equalsIgnoreCase(nuevoCodigo.trim())
                 && buscarUnidadInterna(codigoProyecto, nuevoCodigo) != null) {
             return "El nuevo codigo ya existe en este proyecto.";
+        }
+
+        // Una unidad separada, vendida o entregada pertenece a una venta:
+        // su estado y su codigo solo cambian desde el modulo de ventas (RF06).
+        if (!unidad.getEstado().equalsIgnoreCase(UnidadInmobiliaria.DISPONIBLE)) {
+
+            if (!unidad.getEstado().equalsIgnoreCase(nuevoEstado.trim())) {
+                return "La unidad esta " + unidad.getEstado()
+                        + " por una venta: su estado lo actualiza el modulo de ventas.";
+            }
+
+            if (!unidad.getCodigo().equalsIgnoreCase(nuevoCodigo.trim())) {
+                return "No se puede cambiar el codigo de una unidad "
+                        + unidad.getEstado() + ".";
+            }
         }
 
         unidad.setCodigo(nuevoCodigo.trim());
@@ -459,6 +494,12 @@ public class GestionProyectos {
         int posicion = buscarPosicionUnidad(unidad);
         if (posicion == -1) {
             return "No se encontro la unidad inmobiliaria.";
+        }
+
+        // No se elimina una unidad que ya tiene una venta (RF06)
+        if (!unidad.getEstado().equalsIgnoreCase(UnidadInmobiliaria.DISPONIBLE)) {
+            return "No se puede eliminar la unidad porque esta "
+                    + unidad.getEstado() + ".";
         }
 
         for (int i = posicion; i < cantidadUnidades - 1; i++) {
