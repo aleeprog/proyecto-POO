@@ -166,6 +166,8 @@ public class VentanaPagos extends JFrame {
                 return this;
             }
         });
+        // Color de la pestana seleccionada (solo se usa en esta ventana)
+        javax.swing.UIManager.put("TabbedPane.selected", Estilo.SECUNDARIO);
         JTabbedPane tabs = new JTabbedPane();
         tabs.setBackground(Estilo.PANEL);
         tabs.setForeground(Estilo.TEXTO);

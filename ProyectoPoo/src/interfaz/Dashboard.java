@@ -8,6 +8,8 @@ import interfaz.administrador.VentanaUnidades;
 import interfaz.administrador.VentanaPrecios;
 import interfaz.administrador.VentanaPersonal;
 import interfaz.asesor.VentanaClientes;
+import interfaz.asesor.VentanaPagos;
+import interfaz.asesor.VentanaVentas;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -191,14 +193,14 @@ public class Dashboard extends JFrame {
             agregarOpcion(
                     menu,
                     "Ventas",
-                    () -> mostrarPendiente("Gestion de ventas"));
+                    this::mostrarRF05);
         }
 
         if (sesion.puedeGestionarPagos()) {
             agregarOpcion(
                     menu,
-                    "Pagos",
-                    () -> mostrarPendiente("Gestion de pagos"));
+                    "Pagos y facturacion",
+                    this::mostrarRF06);
         }
 
         if (sesion.puedeRegistrarAvanceObra()) {
@@ -606,6 +608,22 @@ public class Dashboard extends JFrame {
     private void mostrarRF03() {
 
         VentanaClientes ventana = new VentanaClientes(sesion);
+        ventana.setLocationRelativeTo(this);
+        ventana.setVisible(true);
+    }
+
+    // Abrir la ventana de separacion y venta RF05
+    private void mostrarRF05() {
+
+        VentanaVentas ventana = new VentanaVentas(sesion);
+        ventana.setLocationRelativeTo(this);
+        ventana.setVisible(true);
+    }
+
+    // Abrir la ventana de pagos y facturacion RF06 y RF07
+    private void mostrarRF06() {
+
+        VentanaPagos ventana = new VentanaPagos(sesion, null);
         ventana.setLocationRelativeTo(this);
         ventana.setVisible(true);
     }
