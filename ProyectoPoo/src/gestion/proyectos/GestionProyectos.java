@@ -347,6 +347,21 @@ public class GestionProyectos {
             return "El nuevo codigo ya existe en este proyecto.";
         }
 
+        // Una unidad separada, vendida o entregada pertenece a una venta:
+        // su estado y su codigo solo cambian desde el modulo de ventas (RF06).
+        if (!unidad.getEstado().equalsIgnoreCase(UnidadInmobiliaria.DISPONIBLE)) {
+
+            if (!unidad.getEstado().equalsIgnoreCase(nuevoEstado.trim())) {
+                return "La unidad esta " + unidad.getEstado()
+                        + " por una venta: su estado lo actualiza el modulo de ventas.";
+            }
+
+            if (!unidad.getCodigo().equalsIgnoreCase(nuevoCodigo.trim())) {
+                return "No se puede cambiar el codigo de una unidad "
+                        + unidad.getEstado() + ".";
+            }
+        }
+
         unidad.setCodigo(nuevoCodigo.trim());
         unidad.setTorre(nuevaTorre);
         unidad.setPiso(nuevoPiso);
@@ -479,6 +494,12 @@ public class GestionProyectos {
         int posicion = buscarPosicionUnidad(unidad);
         if (posicion == -1) {
             return "No se encontro la unidad inmobiliaria.";
+        }
+
+        // No se elimina una unidad que ya tiene una venta (RF06)
+        if (!unidad.getEstado().equalsIgnoreCase(UnidadInmobiliaria.DISPONIBLE)) {
+            return "No se puede eliminar la unidad porque esta "
+                    + unidad.getEstado() + ".";
         }
 
         for (int i = posicion; i < cantidadUnidades - 1; i++) {
