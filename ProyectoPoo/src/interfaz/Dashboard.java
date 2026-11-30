@@ -1,9 +1,9 @@
-
 package interfaz;
 
 import gestion.empleados.SesionEmpleado;
 import modelo.empleados.Empleado;
 import modelo.empleados.IngenieroResidente;
+import interfaz.administrador.VentanaProyectos;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -555,15 +555,24 @@ public class Dashboard extends JFrame {
                 + "modificar y eliminar empleados, administrar roles y mantener "
                 + "los datos CIP y proyecto de los ingenieros residentes.");
     }
-
-    // Mostrar modulos de proyectos y unidades
     private void mostrarRF02(String modulo) {
 
-        mostrarModulo(
-                modulo,
-                "Este espacio se conectara con RF02 para administrar proyectos, "
-                + "unidades inmobiliarias y sus calculos de precios.");
+    if ("Proyectos inmobiliarios".equals(modulo)) {
+
+        VentanaProyectos ventana = new VentanaProyectos(sesion);
+        ventana.setLocationRelativeTo(this);
+        ventana.setVisible(true);
+
+        return;
     }
+
+    mostrarModulo(
+            modulo,
+            "Este espacio se conectara con RF02 para administrar proyectos, "
+            + "unidades inmobiliarias y sus calculos de precios.");
+}
+
+
 
     // Mostrar modulo pendiente de integracion
     private void mostrarPendiente(String modulo) {
