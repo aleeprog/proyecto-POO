@@ -7,6 +7,7 @@ import interfaz.administrador.VentanaProyectos;
 import interfaz.administrador.VentanaUnidades;
 import interfaz.administrador.VentanaPrecios;
 import interfaz.administrador.VentanaPersonal;
+import interfaz.asesor.VentanaClientes;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -183,7 +184,7 @@ public class Dashboard extends JFrame {
             agregarOpcion(
                     menu,
                     "Clientes",
-                    () -> mostrarPendiente("Gestion de clientes"));
+                    this::mostrarRF03);
         }
 
         if (sesion.puedeGestionarVentas()) {
@@ -599,6 +600,14 @@ public class Dashboard extends JFrame {
             ventana.setLocationRelativeTo(this);
             ventana.setVisible(true);
         }
+    }
+
+    // Abrir la ventana de gestion de clientes RF03
+    private void mostrarRF03() {
+
+        VentanaClientes ventana = new VentanaClientes(sesion);
+        ventana.setLocationRelativeTo(this);
+        ventana.setVisible(true);
     }
 
 
