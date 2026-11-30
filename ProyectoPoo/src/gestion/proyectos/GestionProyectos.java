@@ -279,6 +279,26 @@ public class GestionProyectos {
         return null;
     }
 
+    // Cambia solo el estado de una unidad. Lo usa el modulo de ventas (RF05, RF06).
+    public String cambiarEstadoUnidad(
+            String codigoProyecto, String codigoUnidad, String nuevoEstado) {
+
+        UnidadInmobiliaria unidad = buscarUnidadInterna(
+                codigoProyecto, codigoUnidad);
+
+        if (unidad == null) {
+            return "No se encontro la unidad inmobiliaria.";
+        }
+
+        if (!estadoValido(nuevoEstado)) {
+            return "El estado de la unidad no es valido.";
+        }
+
+        unidad.setEstado(nuevoEstado.trim());
+
+        return "Estado de la unidad actualizado.";
+    }
+
     // Modifica la unidad interna después de validar los nuevos datos.
     public String modificarUnidad(
             String codigoProyecto,

@@ -62,7 +62,7 @@ public class CotizacionVenta implements Imprimible {
         sb.append("Financia el banco:      ").append(Formato.moneda(montoBanco)).append('\n');
         sb.append("Aporte del cliente:     ").append(Formato.moneda(aporteCliente)).append('\n');
         sb.append("Cuota inicial minima:   ").append(Formato.moneda(inicialMinima)).append('\n');
-        sb.append("Cuota inicial ingresada:").append(Formato.moneda(cuotaInicial)).append('\n');
+        sb.append("Cuota inicial elegida:  ").append(Formato.moneda(cuotaInicial)).append('\n');
         sb.append("Saldo en cuotas:        ").append(Formato.moneda(saldoDirecto)).append('\n');
         sb.append("Cuota mensual (").append(numeroCuotas).append("):    ").append(Formato.moneda(cuotaMensual)).append('\n');
         sb.append("Limite 30% ingreso:     ").append(Formato.moneda(limiteCuota));

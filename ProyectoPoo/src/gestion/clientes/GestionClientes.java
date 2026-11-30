@@ -1,5 +1,6 @@
 package gestion.clientes;
 
+import gestion.ventas.GestionVentas;
 import modelo.clientes.Cliente;
 import modelo.ventas.ValidacionException;
 
@@ -9,10 +10,17 @@ public class GestionClientes {
 
     private Cliente[] clientes;
     private int cantidad;
+    private GestionVentas gestionVentas;
 
     public GestionClientes() {
+        this(null);
+    }
+
+    // Se vincula con las ventas para no borrar clientes que ya compraron
+    public GestionClientes(GestionVentas gestionVentas) {
         clientes = new Cliente[CAPACIDAD_MAXIMA];
         cantidad = 0;
+        this.gestionVentas = gestionVentas;
     }
 
     // Registrar cliente validando DNI unico
@@ -53,6 +61,21 @@ public class GestionClientes {
                     "Ya existe otro cliente con DNI " + nuevo.getDni() + ".");
         }
 
+        Cliente actual = clientes[indice];
+        boolean cambiaDni = !dniOriginal.equals(nuevo.getDni());
+        boolean cambiaModalidad = actual.getClass() != nuevo.getClass();
+
+        // Si ya tiene ventas, se actualiza el mismo objeto que usan sus ventas
+        if (gestionVentas != null && gestionVentas.tieneVentas(dniOriginal)) {
+            if (cambiaDni || cambiaModalidad) {
+                throw new ValidacionException(
+                        "El cliente ya tiene ventas registradas: no se puede "
+                        + "cambiar su DNI ni su modalidad de compra.");
+            }
+            actual.actualizarDatos(nuevo);
+            return;
+        }
+
         clientes[indice] = nuevo;
     }
 
@@ -64,6 +87,11 @@ public class GestionClientes {
         if (indice < 0) {
             throw new ValidacionException(
                     "Seleccione un cliente de la tabla para eliminar.");
+        }
+
+        if (gestionVentas != null && gestionVentas.tieneVentasActivas(dni)) {
+            throw new ValidacionException(
+                    "No se puede eliminar: el cliente tiene ventas activas.");
         }
 
         for (int i = indice; i < cantidad - 1; i++) {
