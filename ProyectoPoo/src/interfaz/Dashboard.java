@@ -10,6 +10,12 @@ import interfaz.administrador.VentanaPersonal;
 import interfaz.asesor.VentanaClientes;
 import interfaz.asesor.VentanaPagos;
 import interfaz.asesor.VentanaVentas;
+import interfaz.administrador.VentanaAdicionales;
+import interfaz.administrador.VentanaReportes;
+import interfaz.ingeniero.VentanaAvanceObra;
+import interfaz.ingeniero.VentanaEntregas;
+import interfaz.ingeniero.VentanaPostventa;
+import gestion.obra.GestionOperativa;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -54,6 +60,9 @@ public class Dashboard extends JFrame {
 
         this.sesion = sesion;
         this.empleado = sesion.getEmpleadoActual();
+
+        // Conecta adicionales y paquetes (RF04) con la ventana de ventas (RF05)
+        GestionOperativa.inicializar();
 
         if (empleado == null) {
             throw new IllegalStateException(
@@ -181,6 +190,20 @@ public class Dashboard extends JFrame {
                     () -> mostrarRF02("Precios y recargos"));
         }
 
+        if (sesion.puedeGestionarAdicionales()) {
+            agregarOpcion(
+                    menu,
+                    "Adicionales y paquetes",
+                    this::mostrarRF04);
+        }
+
+        if (sesion.puedeGestionarEmpleados()) {
+            agregarOpcion(
+                    menu,
+                    "Reportes gerenciales",
+                    this::mostrarRF08);
+        }
+
         // Mostrar opciones de otros roles
         if (sesion.puedeGestionarClientes()) {
             agregarOpcion(
@@ -207,21 +230,21 @@ public class Dashboard extends JFrame {
             agregarOpcion(
                     menu,
                     "Avance de obra",
-                    () -> mostrarPendiente("Avance de obra"));
+                    this::mostrarAvanceObra);
         }
 
         if (sesion.puedeRegistrarEntregaUnidades()) {
             agregarOpcion(
                     menu,
                     "Entrega de unidades",
-                    () -> mostrarPendiente("Entrega de unidades"));
+                    this::mostrarEntregas);
         }
 
         if (sesion.puedeRegistrarObservacionesPostventa()) {
             agregarOpcion(
                     menu,
                     "Postventa",
-                    () -> mostrarPendiente("Postventa"));
+                    this::mostrarPostventa);
         }
 
         // Mostrar informacion del empleado
@@ -630,6 +653,61 @@ public class Dashboard extends JFrame {
 
 
 
+
+    // Abrir la ventana de adicionales y paquetes RF04
+    private void mostrarRF04() {
+
+        VentanaAdicionales ventana = new VentanaAdicionales(sesion);
+        ventana.setLocationRelativeTo(this);
+        ventana.setVisible(true);
+    }
+
+    // Abrir la ventana de reportes gerenciales RF08
+    private void mostrarRF08() {
+
+        VentanaReportes ventana = new VentanaReportes(sesion);
+        ventana.setLocationRelativeTo(this);
+        ventana.setVisible(true);
+    }
+
+    // Abrir la ventana de avance de obra RF06
+    private void mostrarAvanceObra() {
+
+        try {
+            VentanaAvanceObra ventana = new VentanaAvanceObra(sesion);
+            ventana.setLocationRelativeTo(this);
+            ventana.setVisible(true);
+        } catch (IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(),
+                    "Avance de obra", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    // Abrir la ventana de entrega de unidades RF06
+    private void mostrarEntregas() {
+
+        try {
+            VentanaEntregas ventana = new VentanaEntregas(sesion);
+            ventana.setLocationRelativeTo(this);
+            ventana.setVisible(true);
+        } catch (IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(),
+                    "Entrega de unidades", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    // Abrir la ventana de postventa RF06
+    private void mostrarPostventa() {
+
+        try {
+            VentanaPostventa ventana = new VentanaPostventa(sesion);
+            ventana.setLocationRelativeTo(this);
+            ventana.setVisible(true);
+        } catch (IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(),
+                    "Postventa", JOptionPane.WARNING_MESSAGE);
+        }
+    }
 
     // Mostrar modulo pendiente de integracion
     private void mostrarPendiente(String modulo) {
